@@ -3,6 +3,7 @@ import type { Product } from '@/catalogue/types';
 import { productSummary } from '@/catalogue/selectors';
 import { usedOptions, type FacetSelection } from '@/catalogue/options';
 import { ProductPhoto } from './ProductPhoto';
+import { AddToEnquiryButton } from './AddToEnquiryButton';
 import { useCatalogue } from '@/context/CatalogueContext';
 import { useEnquiry } from '@/context/EnquiryContext';
 import { useProductDetail } from '@/context/ProductDetailContext';
@@ -29,7 +30,7 @@ export function ProductCard({ product, filters }: Props) {
 
   const handleEnquire = () => {
     track('enquiry_started', { product: product.name });
-    openEnquiry(product.name);
+    openEnquiry({ kind: 'product', productId: product.id });
   };
 
   const handleView = () => {
@@ -115,6 +116,7 @@ export function ProductCard({ product, filters }: Props) {
             <Eye className="h-3.5 w-3.5" />
             Details
           </button>
+          <AddToEnquiryButton target={{ kind: 'product', productId: product.id }} name={product.name} compact className="py-2.5" />
         </div>
       </div>
     </article>

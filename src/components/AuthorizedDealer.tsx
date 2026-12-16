@@ -1,4 +1,6 @@
-import { Award, BadgeCheck } from 'lucide-react';
+import { Award, BadgeCheck, MessageCircle } from 'lucide-react';
+import { useEnquiry } from '@/context/EnquiryContext';
+import { track } from '@/lib/analytics';
 import { useReveal } from '@/hooks/useReveal';
 import { company } from '@/config/company';
 import { useCatalogue } from '@/context/CatalogueContext';
@@ -7,13 +9,14 @@ import { CatalogueImage } from './CatalogueImage';
 export function AuthorizedDealer() {
   const { ref, visible } = useReveal();
   const { catalogue } = useCatalogue();
+  const { openEnquiry } = useEnquiry();
   // Brands marked "authorized dealer" in the admin; their logos are managed there too.
   const fromCatalogue = catalogue.brands
     .filter((b) => b.isAuthorizedDealer)
     .sort((a, b) => a.sortOrder - b.sortOrder);
   const dealers = fromCatalogue.length
-    ? fromCatalogue.map((b) => ({ key: b.id, name: b.name, logo: b.logoUrl, note: b.description }))
-    : company.dealers.map((name) => ({ key: name, name, logo: '', note: '' }));
+    ? fromCatalogue.map((b) => ({ key: b.id, brandId: b.id as string | null, name: b.name, logo: b.logoUrl, note: b.description }))
+    : company.dealers.map((name) => ({ key: name, brandId: null as string | null, name, logo: '', note: '' }));
 
   return (
     <section ref={ref} className="bg-white py-20 lg:py-24">
@@ -59,6 +62,17 @@ export function AuthorizedDealer() {
                   Authorized Dealer
                 </p>
                 {d.note && <p className="mt-1 text-xs text-navy-500">{d.note}</p>}
+                <button
+                  type="button"
+                  onClick={() => {
+                    track('enquiry_started', { brand: d.name });
+                    openEnquiry(d.brandId ? { kind: 'brand', brandId: d.brandId } : undefined);
+                  }}
+                  className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-navy-900 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-accent-600"
+                >
+                  <MessageCircle className="h-3.5 w-3.5" />
+                  Enquire about {d.name}
+                </button>
               </div>
             </div>
           ))}

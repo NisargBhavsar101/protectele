@@ -243,7 +243,8 @@ export function AIAssistant() {
 
   const handleProductSuggestion = (name: string) => {
     track('ai_enquiry_generated', { product: name });
-    openEnquiry(name);
+    const match = products.find((p) => p.name === name);
+    openEnquiry(match ? { kind: 'product', productId: match.id } : undefined);
     setOpen(false);
   };
 
@@ -397,7 +398,7 @@ export function AIAssistant() {
             </a>
             <button
               onClick={() => {
-                openEnquiry('General Enquiry');
+                openEnquiry();
                 setOpen(false);
               }}
               className="flex items-center gap-1 font-medium text-accent-600 hover:text-accent-700"

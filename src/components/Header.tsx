@@ -1,14 +1,35 @@
 import { useEffect, useState } from 'react';
-import { Menu, X, Phone } from 'lucide-react';
+import { Menu, X, Phone, ShoppingBag } from 'lucide-react';
 import { nav, company } from '@/config/company';
 import { buildTelUrl } from '@/lib/contact';
 import { useEnquiry } from '@/context/EnquiryContext';
 import { BrandMark } from '@/components/BrandMark';
+import { useEnquiryList } from '@/enquiries/useEnquiryList';
+
+/** Opens the enquiry form with the products collected so far. Hidden while the list is empty. */
+function EnquiryListButton({ count, onClick }: { count: number; onClick: () => void }) {
+  if (count === 0) return null;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="relative flex h-10 w-10 items-center justify-center rounded-lg border border-navy-200 bg-white text-navy-700 transition-colors hover:border-accent-300 hover:text-accent-600"
+      aria-label={`Enquiry list: ${count} item${count > 1 ? 's' : ''}`}
+      title="Your enquiry list"
+    >
+      <ShoppingBag className="h-5 w-5" />
+      <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent-500 px-1 text-[11px] font-bold text-white">
+        {count}
+      </span>
+    </button>
+  );
+}
 
 export function Header() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const { openEnquiry } = useEnquiry();
+  const listCount = useEnquiryList().entries.length;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
@@ -84,6 +105,7 @@ export function Header() {
               <Phone className="h-4 w-4" />
               {company.phones[0]}
             </a>
+            <EnquiryListButton count={listCount} onClick={() => openEnquiry()} />
             <button
               onClick={() => openEnquiry()}
               className="rounded-lg bg-accent-500 px-4 py-2.5 text-sm font-semibold text-white shadow-glow transition-all hover:bg-accent-600 hover:shadow-card-hover active:scale-95"
@@ -93,14 +115,17 @@ export function Header() {
           </div>
 
           {/* Mobile toggle */}
-          <button
-            className="flex h-10 w-10 items-center justify-center rounded-lg text-navy-800 lg:hidden"
-            onClick={() => setMenuOpen((v) => !v)}
-            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-            aria-expanded={menuOpen}
-          >
-            {menuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-          </button>
+          <div className="flex items-center gap-2 lg:hidden">
+            <EnquiryListButton count={listCount} onClick={() => openEnquiry()} />
+            <button
+              className="flex h-10 w-10 items-center justify-center rounded-lg text-navy-800"
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={menuOpen}
+            >
+              {menuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+            </button>
+          </div>
         </div>
       </div>
 
