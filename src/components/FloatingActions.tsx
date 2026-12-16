@@ -1,10 +1,15 @@
 import { MessageCircle, Phone } from 'lucide-react';
 import { company } from '@/config/company';
-import { buildTelUrl, buildWhatsAppUrl } from '@/lib/contact';
+import { buildEnquiryWhatsAppMessage, buildTelUrl, buildWhatsAppUrl } from '@/lib/contact';
+import { useEnquiryList } from '@/enquiries/useEnquiryList';
 import { track } from '@/lib/analytics';
 
 export function FloatingActions() {
-  const waMsg = `Hello ${company.name}, I would like to enquire about your products.`;
+  const { items } = useEnquiryList();
+  // Products already in the enquiry list go into the WhatsApp message.
+  const waMsg = items.length
+    ? buildEnquiryWhatsAppMessage({ items })
+    : `Hello ${company.name}, I would like to enquire about your products.`;
 
   return (
     <div className="fixed bottom-6 left-6 z-40 flex flex-col gap-3 lg:hidden">

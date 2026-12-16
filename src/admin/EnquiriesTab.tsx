@@ -1,8 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Building2, Check, Clock, Download, FileSpreadsheet, Inbox, Loader2, Mail, MessageCircle, Package, Phone, Search, Trash2, X,
+  Building2, Check, Clock, Download, FileSpreadsheet, Inbox, Loader2, Mail, MessageCircle, Package, Pencil, Phone, Search, Trash2, X,
 } from 'lucide-react';
-import { enquiries, ENQUIRY_STATUSES, statusLabel, type Enquiry, type EnquiryStatus } from '@/enquiries/enquiries';
+import type { Product } from '@/catalogue/types';
+import { enquiries, enquirySubject, ENQUIRY_STATUSES, sourceLabel, statusLabel, type Enquiry, type EnquiryStatus } from '@/enquiries/enquiries';
+import { itemMeta, type EnquiryItem } from '@/enquiries/items';
+import { useCatalogue } from '@/context/CatalogueContext';
+import { productCoverImage } from '@/catalogue/images';
+import { CatalogueImage } from '@/components/CatalogueImage';
 import { buildTelUrl } from '@/lib/contact';
 import { datedName, downloadSpreadsheet, type SpreadsheetFormat } from '@/lib/spreadsheet';
 import { company } from '@/config/company';
@@ -33,19 +38,45 @@ function relative(iso: string): string {
 
 function toRows(list: Enquiry[]) {
   return [
-    ['Received', 'Status', 'Name', 'Company', 'Phone', 'Email', 'Preferred contact', 'Product', 'Quantity', 'Requirement', 'Notes', 'Source'],
+    ['Received', 'Status', 'Name', 'Company', 'Mobile', 'Email', 'Preferred contact', 'Items', 'Products', 'Quantity', 'Requirement', 'Notes', 'Source'],
     ...list.map((e) => [
       dateFmt.format(new Date(e.createdAt)), statusLabel(e.status), e.fullName, e.companyName, e.phone, e.email,
-      e.contactMethod, e.product, e.quantity, e.message, e.adminNotes, e.source,
+      e.contactMethod, String(e.items.length), e.product, e.quantity, e.message, e.adminNotes, sourceLabel(e.source),
     ]),
   ];
 }
 
-export function EnquiriesTab({ state }: { state: EnquiriesState }) {
+/** One row per enquired product / model / brand, for pivoting demand by brand or model. */
+function toItemRows(list: Enquiry[]) {
+  return [
+    ['Received', 'Status', 'Name', 'Company', 'Mobile', 'Type', 'Brand', 'Category', 'Family', 'Product', 'Model no.', 'Configuration', 'Quantity', 'Key specs'],
+    ...list.flatMap((e) =>
+      e.items.map((i) => [
+        dateFmt.format(new Date(e.createdAt)), statusLabel(e.status), e.fullName, e.companyName, e.phone,
+        i.kind === 'brand' ? 'Brand range' : i.kind === 'model' ? 'Model' : 'Product',
+        i.brandName, i.categoryName, i.familyName, i.productName, i.modelNumber, i.configuration, i.quantity, i.specs.join('; '),
+      ])
+    ),
+  ];
+}
+
+const itemText = (i: EnquiryItem) => `${i.label} ${i.brandName} ${i.modelNumber} ${i.configuration} ${i.categoryName} ${i.familyName}`;
+
+// Keep the open enquiry when the admin pops into the product editor and back.
+const ACTIVE_KEY = 'protect-electricals.admin.active-enquiry';
+
+export function EnquiriesTab({ state, onEditProduct }: { state: EnquiriesState; onEditProduct?: (p: Product) => void }) {
   const { list, loading, error, reload } = state;
   const [filter, setFilter] = useState<StatusFilter>('open');
+  const [brandFilter, setBrandFilter] = useState('');
+  const [sourceFilter, setSourceFilter] = useState('');
   const [query, setQuery] = useState('');
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [activeId, setActiveIdState] = useState<string | null>(() => sessionStorage.getItem(ACTIVE_KEY));
+  const setActiveId = (id: string | null) => {
+    setActiveIdState(id);
+    if (id) sessionStorage.setItem(ACTIVE_KEY, id);
+    else sessionStorage.removeItem(ACTIVE_KEY);
+  };
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -59,15 +90,25 @@ export function EnquiriesTab({ state }: { state: EnquiriesState }) {
     return c;
   }, [list]);
 
+  // Brands asked about, most enquired first.
+  const brandOptions = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const e of list) for (const b of new Set(e.items.map((i) => i.brandName).filter(Boolean))) n.set(b, (n.get(b) ?? 0) + 1);
+    return [...n.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  }, [list]);
+  const sources = useMemo(() => [...new Set(list.map((e) => e.source))].sort(), [list]);
+
   const shown = useMemo(() => {
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
     return list.filter((e) => {
       if (filter === 'open' ? !OPEN.includes(e.status) : filter !== 'all' && e.status !== filter) return false;
+      if (brandFilter && !e.items.some((i) => i.brandName === brandFilter)) return false;
+      if (sourceFilter && e.source !== sourceFilter) return false;
       if (!terms.length) return true;
-      const text = `${e.fullName} ${e.companyName} ${e.phone} ${e.email} ${e.product} ${e.message} ${e.adminNotes}`.toLowerCase();
+      const text = `${e.fullName} ${e.companyName} ${e.phone} ${e.email} ${e.product} ${e.message} ${e.adminNotes} ${e.items.map(itemText).join(' ')}`.toLowerCase();
       return terms.every((t) => text.includes(t));
     });
-  }, [list, filter, query]);
+  }, [list, filter, brandFilter, sourceFilter, query]);
 
   const active = list.find((e) => e.id === activeId) ?? null;
 
@@ -96,7 +137,8 @@ export function EnquiriesTab({ state }: { state: EnquiriesState }) {
   const doExport = (format: SpreadsheetFormat) => {
     const target = checked.size ? list.filter((e) => checked.has(e.id)) : shown;
     downloadSpreadsheet(format, datedName('protect-enquiries'), [
-      { name: 'Enquiries', rows: toRows(target), widths: [20, 12, 22, 22, 16, 26, 12, 34, 10, 60, 40, 10] },
+      { name: 'Enquiries', rows: toRows(target), widths: [20, 12, 22, 22, 16, 26, 12, 8, 50, 10, 60, 40, 14] },
+      { name: 'Items', rows: toItemRows(target), widths: [20, 12, 22, 22, 16, 12, 20, 22, 22, 34, 18, 30, 10, 60] },
     ]);
   };
 
@@ -133,7 +175,7 @@ export function EnquiriesTab({ state }: { state: EnquiriesState }) {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search name, phone, company, product, message…"
+            placeholder="Search name, mobile, company, product, model no., message…"
             className="pl-9"
             aria-label="Search enquiries"
           />
@@ -147,6 +189,26 @@ export function EnquiriesTab({ state }: { state: EnquiriesState }) {
             </option>
           ))}
         </Select>
+        {brandOptions.length > 0 && (
+          <Select value={brandFilter} onChange={(e) => setBrandFilter(e.target.value)} aria-label="Filter by brand" className="lg:!w-48">
+            <option value="">All brands</option>
+            {brandOptions.map(([b, n]) => (
+              <option key={b} value={b}>
+                {b} ({n})
+              </option>
+            ))}
+          </Select>
+        )}
+        {sources.length > 1 && (
+          <Select value={sourceFilter} onChange={(e) => setSourceFilter(e.target.value)} aria-label="Filter by source" className="lg:!w-40">
+            <option value="">All sources</option>
+            {sources.map((s) => (
+              <option key={s} value={s}>
+                {sourceLabel(s)}
+              </option>
+            ))}
+          </Select>
+        )}
         <div className="flex gap-2">
           <button type="button" className={btn.secondary} onClick={() => doExport('xlsx')} disabled={!shown.length && !checked.size}>
             <FileSpreadsheet className="h-4 w-4" />
@@ -236,9 +298,14 @@ export function EnquiriesTab({ state }: { state: EnquiriesState }) {
                       <span className={`truncate text-sm ${e.status === 'new' ? 'font-bold text-navy-900' : 'font-semibold text-navy-800'}`}>{e.fullName}</span>
                       <span className="ml-auto shrink-0 text-[11px] text-navy-400">{relative(e.createdAt)}</span>
                     </div>
-                    <p className="mt-0.5 truncate text-xs text-navy-600">{e.product || 'General enquiry'}</p>
+                    <p className="mt-0.5 truncate text-xs text-navy-600">{enquirySubject(e)}</p>
                     <div className="mt-1 flex items-center gap-2">
                       <StatusBadge status={e.status} />
+                      {e.source === 'whatsapp' && (
+                        <span className="inline-flex items-center gap-0.5 rounded-full bg-green-50 px-1.5 py-0.5 text-[10px] font-semibold text-green-700 ring-1 ring-inset ring-green-200">
+                          <MessageCircle className="h-2.5 w-2.5" /> WhatsApp
+                        </span>
+                      )}
                       <span className="truncate text-[11px] text-navy-400">{e.companyName || e.phone}</span>
                     </div>
                   </button>
@@ -250,7 +317,7 @@ export function EnquiriesTab({ state }: { state: EnquiriesState }) {
 
         {/* Detail */}
         {active ? (
-          <EnquiryDetail key={active.id} enquiry={active} busy={busy} run={run} onClose={() => setActiveId(null)} />
+          <EnquiryDetail key={active.id} enquiry={active} busy={busy} run={run} onClose={() => setActiveId(null)} onEditProduct={onEditProduct} />
         ) : (
           <div className="hidden items-center justify-center rounded-2xl border border-dashed border-navy-200 bg-white/50 text-sm text-navy-400 lg:flex">
             Select an enquiry to see the details
@@ -261,21 +328,95 @@ export function EnquiriesTab({ state }: { state: EnquiriesState }) {
   );
 }
 
+function EnquiryItems({ items, onEditProduct }: { items: EnquiryItem[]; onEditProduct?: (p: Product) => void }) {
+  const { catalogue } = useCatalogue();
+  return (
+    <ul className="mt-1.5 divide-y divide-navy-100 rounded-xl border border-navy-100">
+      {items.map((i, n) => {
+        // Current catalogue entry, if it still exists (the snapshot above is what the customer saw).
+        const product = i.productId ? catalogue.products.find((p) => p.id === i.productId) : undefined;
+        const variant = product && i.variantId ? product.variants.find((v) => v.id === i.variantId) : undefined;
+        const brand = i.brandId ? catalogue.brands.find((b) => b.id === i.brandId) : undefined;
+        const img = variant?.images[0] ?? (product ? productCoverImage(product) : undefined);
+        const imgUrl = img?.url ?? (i.kind === 'brand' ? brand?.logoUrl : undefined);
+        return (
+          <li key={n} className="flex gap-3 p-3">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-navy-100 bg-white p-0.5">
+              {imgUrl ? (
+                <CatalogueImage src={imgUrl} alt="" className="h-full w-full object-contain" />
+              ) : i.kind === 'brand' ? (
+                <Building2 className="h-5 w-5 text-navy-300" />
+              ) : (
+                <Package className="h-5 w-5 text-navy-300" />
+              )}
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-baseline gap-x-2">
+                <p className="font-semibold text-navy-900">{i.kind === 'brand' ? `${i.brandName} — full range` : i.productName || i.label}</p>
+                <span className="text-[10px] font-semibold uppercase tracking-wide text-navy-400">
+                  {i.kind === 'brand' ? 'Brand' : i.kind === 'model' ? 'Model' : 'Product'}
+                </span>
+              </div>
+              {i.kind !== 'brand' && (
+                <p className="text-xs text-navy-600">
+                  {[itemMeta(i), i.categoryName, i.familyName].filter(Boolean).join(' · ') || 'Any model'}
+                </p>
+              )}
+              {i.specs.length > 0 && (
+                <details className="mt-1 text-xs text-navy-500">
+                  <summary className="cursor-pointer select-none font-medium text-navy-500 hover:text-navy-700">Key specs ({i.specs.length})</summary>
+                  <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                    {i.specs.map((s) => (
+                      <li key={s}>{s}</li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+              {i.productId && !product && <p className="mt-1 text-[11px] text-amber-700">No longer in the catalogue</p>}
+              {product && onEditProduct && (
+                <button
+                  type="button"
+                  onClick={() => onEditProduct(product)}
+                  className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-accent-600 hover:text-accent-700"
+                >
+                  <Pencil className="h-3 w-3" /> Open product
+                </button>
+              )}
+            </div>
+            <div className="shrink-0 text-right">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-navy-400">Qty</p>
+              <p className="font-semibold tabular-nums text-navy-900">{i.quantity || '—'}</p>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function EnquiryDetail({
   enquiry: e,
   busy,
   run,
   onClose,
+  onEditProduct,
 }: {
   enquiry: Enquiry;
   busy: boolean;
   run: (fn: () => Promise<void>) => Promise<void>;
   onClose: () => void;
+  onEditProduct?: (p: Product) => void;
 }) {
   const [notes, setNotes] = useState(e.adminNotes);
   const notesDirty = notes !== e.adminNotes;
 
-  const reply = `Hello ${e.fullName.split(' ')[0]}, thank you for your enquiry${e.product ? ` about ${e.product}` : ''} with ${company.name}. `;
+  const about =
+    e.items.length === 0
+      ? e.product && e.product !== 'General enquiry' ? ` about ${e.product}` : ''
+      : e.items.length === 1
+        ? ` about ${e.items[0].label}`
+        : ` about:\n${e.items.map((i) => `• ${i.label}${i.quantity ? ` × ${i.quantity}` : ''}`).join('\n')}\n`;
+  const reply = `Hello ${e.fullName.split(' ')[0]}, thank you for your enquiry${about} with ${company.name}. `;
   // Indian 10-digit mobiles get the +91 country code; numbers given with a code are used as typed.
   const digits = e.phone.replace(/\D/g, '').replace(/^0+/, '');
   const waUrl = `https://wa.me/${digits.length === 10 ? `91${digits}` : digits}?text=${encodeURIComponent(reply)}`;
@@ -287,7 +428,7 @@ function EnquiryDetail({
           <h3 className="font-display text-lg font-bold text-navy-900">{e.fullName}</h3>
           <p className="mt-0.5 flex items-center gap-1 text-xs text-navy-500">
             <Clock className="h-3.5 w-3.5" />
-            {dateFmt.format(new Date(e.createdAt))} · prefers {e.contactMethod}
+            {dateFmt.format(new Date(e.createdAt))} · prefers {e.contactMethod} · via {sourceLabel(e.source)}
           </p>
         </div>
         <button type="button" onClick={onClose} className={btn.icon} aria-label="Close details">
@@ -306,7 +447,7 @@ function EnquiryDetail({
           WhatsApp
         </a>
         {e.email && (
-          <a href={`mailto:${e.email}?subject=${encodeURIComponent(`Your enquiry${e.product ? `: ${e.product}` : ''}`)}`} className={btn.secondary}>
+          <a href={`mailto:${e.email}?subject=${encodeURIComponent(`Your enquiry${e.items.length ? `: ${enquirySubject(e)}` : e.product ? `: ${e.product}` : ''}`)}`} className={btn.secondary}>
             <Mail className="h-4 w-4" />
             {e.email}
           </a>
@@ -314,16 +455,29 @@ function EnquiryDetail({
       </div>
 
       <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
-        <div>
-          <dt className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-navy-500">
-            <Package className="h-3.5 w-3.5" /> Product
-          </dt>
-          <dd className="mt-0.5 text-navy-900">{e.product || 'General enquiry'}</dd>
-        </div>
-        <div>
-          <dt className="text-xs font-semibold uppercase tracking-wide text-navy-500">Quantity</dt>
-          <dd className="mt-0.5 text-navy-900">{e.quantity || '—'}</dd>
-        </div>
+        {e.items.length > 0 ? (
+          <div className="sm:col-span-2">
+            <dt className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-navy-500">
+              <Package className="h-3.5 w-3.5" /> {e.items.length === 1 ? 'Product' : `Products (${e.items.length})`}
+            </dt>
+            <dd>
+              <EnquiryItems items={e.items} onEditProduct={onEditProduct} />
+            </dd>
+          </div>
+        ) : (
+          <>
+            <div>
+              <dt className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-navy-500">
+                <Package className="h-3.5 w-3.5" /> Product
+              </dt>
+              <dd className="mt-0.5 text-navy-900">{e.product || 'General enquiry'}</dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold uppercase tracking-wide text-navy-500">Quantity</dt>
+              <dd className="mt-0.5 text-navy-900">{e.quantity || '—'}</dd>
+            </div>
+          </>
+        )}
         {e.companyName && (
           <div className="sm:col-span-2">
             <dt className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-navy-500">

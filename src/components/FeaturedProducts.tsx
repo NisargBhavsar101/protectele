@@ -61,7 +61,7 @@ export function FeaturedProducts() {
                   <button
                     onClick={() => {
                       track('enquiry_started', { product: p.name });
-                      openEnquiry(p.name);
+                      openEnquiry({ kind: 'product', productId: p.id });
                     }}
                     className="flex-1 rounded-lg bg-accent-500 px-3 py-2 text-xs font-semibold text-white transition-all hover:bg-accent-600"
                   >

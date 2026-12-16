@@ -7,7 +7,7 @@ import type { Product } from '@/catalogue/types';
 import { useCatalogue } from '@/context/CatalogueContext';
 import { productCoverImage } from '@/catalogue/images';
 import { CatalogueImage } from '@/components/CatalogueImage';
-import { ENQUIRY_STATUSES } from '@/enquiries/enquiries';
+import { ENQUIRY_STATUSES, enquirySubject, type Enquiry } from '@/enquiries/enquiries';
 import type { EnquiriesState } from './useEnquiries';
 import type { AdminSection } from './sections';
 
@@ -26,6 +26,74 @@ function relative(iso: string): string {
   const days = Math.round(hrs / 24);
   if (days < 30) return `${days} d ago`;
   return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+interface DemandRow {
+  key: string;
+  label: string;
+  sub: string;
+  enquiries: number;
+}
+
+/**
+ * Products and brands customers ask about most (spam excluded). A product
+ * counts once per enquiry, however many of its models were listed; a brand
+ * counts for its own range enquiries and for any of its products.
+ */
+function demand(list: Enquiry[]): { products: DemandRow[]; brands: DemandRow[] } {
+  const products = new Map<string, DemandRow>();
+  const brands = new Map<string, DemandRow>();
+  const bump = (m: Map<string, DemandRow>, key: string, label: string, sub: string) => {
+    const row = m.get(key) ?? { key, label, sub, enquiries: 0 };
+    row.enquiries++;
+    m.set(key, row);
+  };
+  for (const e of list) {
+    if (e.status === 'spam') continue;
+    const seenP = new Set<string>();
+    const seenB = new Set<string>();
+    for (const i of e.items) {
+      if (i.kind !== 'brand') {
+        const key = i.productId ?? i.productName.toLowerCase();
+        if (key && !seenP.has(key)) {
+          seenP.add(key);
+          bump(products, key, i.productName, i.brandName);
+        }
+      }
+      const bkey = i.brandId ?? i.brandName.toLowerCase();
+      if (bkey && !seenB.has(bkey)) {
+        seenB.add(bkey);
+        bump(brands, bkey, i.brandName, '');
+      }
+    }
+  }
+  const top = (m: Map<string, DemandRow>) => [...m.values()].sort((a, b) => b.enquiries - a.enquiries || a.label.localeCompare(b.label)).slice(0, 6);
+  return { products: top(products), brands: top(brands) };
+}
+
+function DemandList({ rows, empty }: { rows: DemandRow[]; empty: string }) {
+  if (rows.length === 0) return <p className="px-5 py-10 text-center text-sm text-navy-500">{empty}</p>;
+  const max = Math.max(1, ...rows.map((r) => r.enquiries));
+  return (
+    <ul className="space-y-2.5 px-5 py-4">
+      {rows.map((r) => (
+        <li key={r.key}>
+          <div className="flex items-baseline justify-between gap-2 text-xs">
+            <span className="min-w-0 truncate font-medium text-navy-700">
+              {r.label}
+              {r.sub && <span className="font-normal text-navy-400"> · {r.sub}</span>}
+            </span>
+            <span className="shrink-0 tabular-nums text-navy-500">
+              {r.enquiries} enquir{r.enquiries === 1 ? 'y' : 'ies'}
+            </span>
+          </div>
+          <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-navy-100">
+            <div className="h-full rounded-full bg-green-500" style={{ width: `${(r.enquiries / max) * 100}%` }} />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 function greeting() {
@@ -98,6 +166,8 @@ export function Dashboard({ enquiryState, go, onEditProduct }: Props) {
       .sort((a, b) => b.n - a.n);
     return { rows, max: Math.max(1, ...rows.map((r) => r.n)) };
   }, [categories, products]);
+
+  const topDemand = useMemo(() => demand(enquiryState.list), [enquiryState.list]);
 
   const openEnquiries = enquiryState.list.filter((e) => ['new', 'in_progress', 'quoted'].includes(e.status)).length;
 
@@ -215,7 +285,7 @@ export function Dashboard({ enquiryState, go, onEditProduct }: Props) {
                           <span className="truncate text-sm font-semibold text-navy-900">{e.fullName}</span>
                           <span className={`shrink-0 rounded-full px-1.5 py-px text-[10px] font-semibold ring-1 ring-inset ${s.tone}`}>{s.label}</span>
                         </span>
-                        <span className="block truncate text-xs text-navy-500">{e.product || 'General enquiry'}</span>
+                        <span className="block truncate text-xs text-navy-500">{enquirySubject(e)}</span>
                       </span>
                       <span className="shrink-0 text-[11px] text-navy-400">{relative(e.createdAt)}</span>
                     </button>
@@ -271,6 +341,16 @@ export function Dashboard({ enquiryState, go, onEditProduct }: Props) {
           <p className="border-t border-navy-100 px-5 py-2.5 text-xs text-navy-400">
             {categories.length} categories · {brands.length} brands · {families.length} families
           </p>
+        </Panel>
+      </div>
+
+      {/* Demand */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Panel title="Most enquired products" action={<LinkButton onClick={() => go('enquiries')}>Enquiries</LinkButton>}>
+          <DemandList rows={topDemand.products} empty="Products customers enquire about will be ranked here." />
+        </Panel>
+        <Panel title="Most enquired brands" action={<LinkButton onClick={() => go('brands')}>Brands</LinkButton>}>
+          <DemandList rows={topDemand.brands} empty="Brands customers enquire about will be ranked here." />
         </Panel>
       </div>
 

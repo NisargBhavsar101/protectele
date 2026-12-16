@@ -365,7 +365,7 @@ export function AdminApp() {
               onDuplicate={(copy) => setEditing({ product: copy, isNew: true })}
             />
           ) : section === 'enquiries' ? (
-            <EnquiriesTab state={enquiryState} />
+            <EnquiriesTab state={enquiryState} onEditProduct={editProduct} />
           ) : loading ? (
             <div className="flex justify-center py-20">
               <Loader2 className="h-6 w-6 animate-spin text-navy-400" />

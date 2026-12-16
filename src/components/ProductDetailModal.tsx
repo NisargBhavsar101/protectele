@@ -6,9 +6,10 @@ import { useProductDetail } from '@/context/ProductDetailContext';
 import { useEnquiry } from '@/context/EnquiryContext';
 import { useCatalogue } from '@/context/CatalogueContext';
 import type { ProductVariant, Specification } from '@/catalogue/types';
-import { enquiryLabel } from '@/catalogue/selectors';
 import { ProductPhoto } from './ProductPhoto';
 import { VariantPicker } from './VariantPicker';
+import { AddToEnquiryButton } from './AddToEnquiryButton';
+import { resolveTarget, type EnquiryTarget } from '@/enquiries/items';
 import { facetsToSelection, variantSummary } from '@/catalogue/options';
 import { company } from '@/config/company';
 import { buildWhatsAppUrl, buildEnquiryWhatsAppMessage, buildTelUrl } from '@/lib/contact';
@@ -28,7 +29,7 @@ const formatValue = (s: Specification) => (s.unit ? `${s.value} ${s.unit}` : s.v
 export function ProductDetailModal() {
   const { slug, filters, closeDetail, openDetail } = useProductDetail();
   const { openEnquiry } = useEnquiry();
-  const { index, products } = useCatalogue();
+  const { index, products, catalogue } = useCatalogue();
   const product = slug ? index.productBySlug.get(slug) : undefined;
   const [imageIndex, setImageIndex] = useState(0);
   const [focused, setFocused] = useState<ProductVariant | undefined>();
@@ -74,17 +75,28 @@ export function ProductDetailModal() {
 
   const step = (d: number) => setImageIndex((i) => (i + d + images.length) % images.length);
 
+  const targetFor = (variant?: ProductVariant): EnquiryTarget =>
+    variant ? { kind: 'model', productId: product.id, variantId: variant.id } : { kind: 'product', productId: product.id };
+
   const handleEnquire = (variant?: ProductVariant) => {
-    const label = enquiryLabel(product, variant);
-    track('enquiry_started', { product: label });
+    track('enquiry_started', { product: product.name, model: variant?.modelNumber });
     closeDetail();
-    openEnquiry(label);
+    openEnquiry(targetFor(variant));
   };
 
+  const handleBrandEnquire = () => {
+    if (!brand) return;
+    track('enquiry_started', { brand: brand.name });
+    closeDetail();
+    openEnquiry({ kind: 'brand', brandId: brand.id });
+  };
+
+  // WhatsApp message with the product (and the model being looked at) details attached.
   const handleWhatsApp = () => {
-    track('whatsapp_clicked', { product: product.name });
+    track('whatsapp_clicked', { product: product.name, model: focused?.modelNumber });
+    const item = resolveTarget(targetFor(focused), catalogue, index)?.item;
     window.open(
-      buildWhatsAppUrl(buildEnquiryWhatsAppMessage({ product: product.name })),
+      buildWhatsAppUrl(buildEnquiryWhatsAppMessage({ items: item ? [{ ...item, quantity: '' }] : [], product: product.name })),
       '_blank',
       'noopener,noreferrer'
     );
@@ -181,10 +193,16 @@ export function ProductDetailModal() {
               </span>
             )}
             {brand && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-accent-50 px-3 py-1 text-xs font-semibold text-accent-700">
+              <button
+                type="button"
+                onClick={handleBrandEnquire}
+                title={`Enquire about the full ${brand.name} range`}
+                className="inline-flex items-center gap-1 rounded-full bg-accent-50 px-3 py-1 text-xs font-semibold text-accent-700 transition-colors hover:bg-accent-100"
+              >
                 <Building2 className="h-3 w-3" />
                 {brand.name}
-              </span>
+                <span className="font-normal text-accent-600/80">· enquire about brand</span>
+              </button>
             )}
             {brand?.isAuthorizedDealer && (
               <span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700">
@@ -290,12 +308,13 @@ export function ProductDetailModal() {
           {/* CTAs */}
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <button
-              onClick={() => handleEnquire()}
+              onClick={() => handleEnquire(focused)}
               className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-accent-500 px-5 py-3 text-sm font-semibold text-white shadow-glow transition-all hover:bg-accent-600 active:scale-95"
             >
               <MessageCircle className="h-4 w-4" />
-              Request Product Enquiry
+              {focused ? `Enquire for ${focusedLabel}` : 'Request Product Enquiry'}
             </button>
+            <AddToEnquiryButton target={targetFor(focused)} name={focused ? focusedLabel : product.name} />
             <button
               onClick={handleWhatsApp}
               className="flex items-center justify-center gap-2 rounded-lg border border-green-200 bg-green-50 px-5 py-3 text-sm font-semibold text-green-700 transition-all hover:bg-green-100"
