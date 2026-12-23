@@ -1,9 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Building2, Check, Clock, Download, FileSpreadsheet, Inbox, Loader2, Mail, MessageCircle, Package, Pencil, Phone, Search, Trash2, X,
+  AlertTriangle, Building2, Check, Clock, Download, FileSpreadsheet, Inbox, Loader2, Mail, MailCheck, MessageCircle, Package, Pencil, Phone,
+  RotateCcw, Search, Trash2, X,
 } from 'lucide-react';
 import type { Product } from '@/catalogue/types';
-import { enquiries, enquirySubject, ENQUIRY_STATUSES, sourceLabel, statusLabel, type Enquiry, type EnquiryStatus } from '@/enquiries/enquiries';
+import {
+  enquiries, enquirySubject, ENQUIRY_STATUSES, sourceLabel, statusLabel,
+  type ChannelNotification, type Enquiry, type EnquiryStatus, type NotificationChannel,
+} from '@/enquiries/enquiries';
 import { itemMeta, type EnquiryItem } from '@/enquiries/items';
 import { useCatalogue } from '@/context/CatalogueContext';
 import { productCoverImage } from '@/catalogue/images';
@@ -301,6 +305,11 @@ export function EnquiriesTab({ state, onEditProduct }: { state: EnquiriesState; 
                     <p className="mt-0.5 truncate text-xs text-navy-600">{enquirySubject(e)}</p>
                     <div className="mt-1 flex items-center gap-2">
                       <StatusBadge status={e.status} />
+                      {e.whatsappNotification?.status === 'failed' && (
+                        <span title="WhatsApp notification failed: open for details" className="inline-flex items-center gap-0.5 rounded-full bg-red-50 px-1.5 py-0.5 text-[10px] font-semibold text-red-700 ring-1 ring-inset ring-red-200">
+                          <AlertTriangle className="h-2.5 w-2.5" /> Not sent
+                        </span>
+                      )}
                       {e.source === 'whatsapp' && (
                         <span className="inline-flex items-center gap-0.5 rounded-full bg-green-50 px-1.5 py-0.5 text-[10px] font-semibold text-green-700 ring-1 ring-inset ring-green-200">
                           <MessageCircle className="h-2.5 w-2.5" /> WhatsApp
@@ -394,6 +403,87 @@ function EnquiryItems({ items, onEditProduct }: { items: EnquiryItem[]; onEditPr
   );
 }
 
+const shortTime = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+
+/** Whether the automatic WhatsApp to the shop went out, with a retry when it didn't. */
+function NotificationStatus({ enquiry: e, busy, run }: { enquiry: Enquiry; busy: boolean; run: (fn: () => Promise<void>) => Promise<void> }) {
+  if (!enquiries.live) return null;
+  return (
+    <div className="mt-4 space-y-1.5">
+      <ChannelLine channel="whatsapp" n={e.whatsappNotification} enquiryId={e.id} busy={busy} run={run} />
+    </div>
+  );
+}
+
+function ChannelLine({
+  channel,
+  n,
+  enquiryId,
+  busy,
+  run,
+}: {
+  channel: NotificationChannel;
+  n: ChannelNotification | null | undefined;
+  enquiryId: string;
+  busy: boolean;
+  run: (fn: () => Promise<void>) => Promise<void>;
+}) {
+  const isEmail = channel === 'email';
+  const name = isEmail ? 'Email' : 'WhatsApp';
+  const to = isEmail ? company.email : company.phones[0];
+  const retry = (
+    <button type="button" className={`${btn.ghost} ml-auto`} disabled={busy} onClick={() => void run(() => enquiries.retryEmail(enquiryId))}>
+      <RotateCcw className="h-3.5 w-3.5" />
+      {n ? 'Retry' : 'Send'}
+    </button>
+  );
+  const ChannelIcon = isEmail ? Mail : MessageCircle;
+
+  let tone = 'bg-navy-50 text-navy-600';
+  let icon = <ChannelIcon className="h-3.5 w-3.5 shrink-0" />;
+  let text: string;
+  let action: JSX.Element | null = null;
+  let detail = '';
+
+  if (!n) {
+    text = `${name} to ${to}: not sent.`;
+    action = retry;
+  } else if (n.status === 'sent') {
+    tone = 'bg-green-50 text-green-700';
+    icon = isEmail ? <MailCheck className="h-3.5 w-3.5 shrink-0" /> : <Check className="h-3.5 w-3.5 shrink-0" />;
+    text = `${name} sent to ${to}${n.sentAt ? ` · ${shortTime.format(new Date(n.sentAt))}` : ''}`;
+  } else if (n.status === 'skipped') {
+    text = `${name} not sent: ${n.lastError || 'same enquiry was sent moments earlier.'}`;
+    action = retry;
+  } else if (n.status === 'failed') {
+    tone = 'bg-red-50 text-red-700';
+    icon = <AlertTriangle className="h-3.5 w-3.5 shrink-0" />;
+    text = `${name} to ${to} failed after ${n.attempts} attempt${n.attempts === 1 ? '' : 's'}.`;
+    detail = n.lastError;
+    action = retry;
+  } else if (n.lastError) {
+    tone = 'bg-amber-50 text-amber-800';
+    icon = <AlertTriangle className="h-3.5 w-3.5 shrink-0" />;
+    text = `${name} not sent yet; trying again ${shortTime.format(new Date(n.nextAttemptAt))}.`;
+    detail = n.lastError;
+    action = retry;
+  } else {
+    icon = <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />;
+    text = `Sending ${name} to ${to}…`;
+  }
+
+  return (
+    <div className={`rounded-lg px-3 py-2 text-xs ${tone}`}>
+      <div className="flex items-center gap-2">
+        {icon}
+        <span className="font-semibold">{text}</span>
+        {action}
+      </div>
+      {detail && <p className="mt-1 break-words pl-5 opacity-80">{detail}</p>}
+    </div>
+  );
+}
+
 function EnquiryDetail({
   enquiry: e,
   busy,
@@ -435,6 +525,8 @@ function EnquiryDetail({
           <X className="h-4 w-4" />
         </button>
       </header>
+
+      <NotificationStatus enquiry={e} busy={busy} run={run} />
 
       {/* Quick actions */}
       <div className="mt-4 flex flex-wrap gap-2">
