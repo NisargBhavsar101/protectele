@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  AlertTriangle, Building2, Check, Clock, Download, FileSpreadsheet, Inbox, Loader2, Mail, MailCheck, MessageCircle, Package, Pencil, Phone,
+  AlertTriangle, Building2, Check, Clock, Download, FileSpreadsheet, Inbox, Loader2, Mail, MailCheck, Package, Pencil, Phone,
   RotateCcw, Search, Trash2, X,
 } from 'lucide-react';
+import { WhatsAppIcon } from '@/components/WhatsAppIcon';
 import type { Product } from '@/catalogue/types';
 import {
   enquiries, enquirySubject, ENQUIRY_STATUSES, sourceLabel, statusLabel,
@@ -306,13 +307,13 @@ export function EnquiriesTab({ state, onEditProduct }: { state: EnquiriesState; 
                     <div className="mt-1 flex items-center gap-2">
                       <StatusBadge status={e.status} />
                       {e.whatsappNotification?.status === 'failed' && (
-                        <span title="WhatsApp notification failed: open for details" className="inline-flex items-center gap-0.5 rounded-full bg-red-50 px-1.5 py-0.5 text-[10px] font-semibold text-red-700 ring-1 ring-inset ring-red-200">
+                        <span title="WhatsApp notification failed: open for details" className="inline-flex items-center gap-0.5 rounded-full bg-red-50 px-1.5 py-0.5 text-[11px] font-semibold text-red-700 ring-1 ring-inset ring-red-200">
                           <AlertTriangle className="h-2.5 w-2.5" /> Not sent
                         </span>
                       )}
                       {e.source === 'whatsapp' && (
-                        <span className="inline-flex items-center gap-0.5 rounded-full bg-green-50 px-1.5 py-0.5 text-[10px] font-semibold text-green-700 ring-1 ring-inset ring-green-200">
-                          <MessageCircle className="h-2.5 w-2.5" /> WhatsApp
+                        <span className="inline-flex items-center gap-0.5 rounded-full bg-green-50 px-1.5 py-0.5 text-[11px] font-semibold text-green-700 ring-1 ring-inset ring-green-200">
+                          <WhatsAppIcon className="h-2.5 w-2.5" /> WhatsApp
                         </span>
                       )}
                       <span className="truncate text-[11px] text-navy-400">{e.companyName || e.phone}</span>
@@ -362,7 +363,7 @@ function EnquiryItems({ items, onEditProduct }: { items: EnquiryItem[]; onEditPr
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-baseline gap-x-2">
                 <p className="font-semibold text-navy-900">{i.kind === 'brand' ? `${i.brandName} — full range` : i.productName || i.label}</p>
-                <span className="text-[10px] font-semibold uppercase tracking-wide text-navy-400">
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-navy-400">
                   {i.kind === 'brand' ? 'Brand' : i.kind === 'model' ? 'Model' : 'Product'}
                 </span>
               </div>
@@ -393,7 +394,7 @@ function EnquiryItems({ items, onEditProduct }: { items: EnquiryItem[]; onEditPr
               )}
             </div>
             <div className="shrink-0 text-right">
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-navy-400">Qty</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-navy-400">Qty</p>
               <p className="font-semibold tabular-nums text-navy-900">{i.quantity || '—'}</p>
             </div>
           </li>
@@ -437,7 +438,7 @@ function ChannelLine({
       {n ? 'Retry' : 'Send'}
     </button>
   );
-  const ChannelIcon = isEmail ? Mail : MessageCircle;
+  const ChannelIcon = isEmail ? Mail : WhatsAppIcon;
 
   let tone = 'bg-navy-50 text-navy-600';
   let icon = <ChannelIcon className="h-3.5 w-3.5 shrink-0" />;
@@ -535,7 +536,7 @@ function EnquiryDetail({
           {e.phone}
         </a>
         <a href={waUrl} target="_blank" rel="noopener noreferrer" className={btn.secondary}>
-          <MessageCircle className="h-4 w-4" />
+          <WhatsAppIcon className="h-4 w-4 text-[#1DAA61]" />
           WhatsApp
         </a>
         {e.email && (

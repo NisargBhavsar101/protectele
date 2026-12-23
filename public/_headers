@@ -1,0 +1,24 @@
+# Security and caching headers. Read by Netlify and Cloudflare Pages
+# (other hosts ignore this file; set the same headers in their settings).
+#
+# Content-Security-Policy: what the page may load. If you add a service
+# (analytics, chat widget, another image host for <iframe>s …), add its
+# address to the matching line or the browser will block it.
+
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src https://www.google.com https://maps.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+
+# Built scripts and styles have a content hash in their name: cache for a year.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Catalogue photos rarely change.
+/products/*
+  Cache-Control: public, max-age=604800
+/brands/*
+  Cache-Control: public, max-age=604800

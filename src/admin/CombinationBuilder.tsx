@@ -156,7 +156,7 @@ export function CombinationBuilder({ product, onAdd, onClose }: Props) {
                     />
                     <span className="flex-1">{label(r.sel)}</span>
                     {r.exists && (
-                      <span className="inline-flex items-center gap-0.5 text-[10px]">
+                      <span className="inline-flex items-center gap-0.5 text-[11px]">
                         <Check className="h-3 w-3" /> already added
                       </span>
                     )}

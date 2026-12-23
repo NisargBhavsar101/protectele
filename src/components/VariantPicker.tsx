@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Camera, CheckCircle2, MessageCircle, RotateCcw } from 'lucide-react';
+import { Camera, CheckCircle2, RotateCcw, Send } from 'lucide-react';
 import type { Product, ProductVariant, Specification } from '@/catalogue/types';
 import {
   isValueAvailable, matchesSelection, selectValue, usedOptions, variantConfig, variantSummary, type Selection,
@@ -128,14 +128,14 @@ export function VariantPicker({ product, initialSelection, onEnquire, focusedId,
                   target={{ kind: 'model', productId: product.id, variantId: single.id }}
                   name={single.modelNumber || variantSummary(product, single) || product.name}
                   compact
-                  className="px-3 py-2"
+                  className="px-3 py-2.5"
                 />
                 <button
                   type="button"
                   onClick={() => onEnquire(single)}
-                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent-500 px-4 py-2 text-xs font-semibold text-white hover:bg-accent-600"
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent-500 px-4 py-2.5 text-xs font-semibold text-white hover:bg-accent-600"
                 >
-                  <MessageCircle className="h-3.5 w-3.5" />
+                  <Send className="h-3.5 w-3.5" />
                   Enquire for this
                 </button>
               </div>
@@ -146,7 +146,7 @@ export function VariantPicker({ product, initialSelection, onEnquire, focusedId,
 
       <div className="mt-3 max-h-[26rem] overflow-auto rounded-xl border border-navy-100 scrollbar-thin">
         <table className="w-full text-left text-sm">
-          <thead className="sticky top-0 bg-navy-50 text-xs font-semibold uppercase tracking-wide text-navy-600">
+          <thead className="sticky top-0 z-10 bg-navy-50 text-xs font-semibold uppercase tracking-wide text-navy-600">
             <tr>
               {hasPhotos && <th className="w-14 px-3 py-2.5"><span className="sr-only">Photo</span></th>}
               {hasModels && <th className="px-4 py-2.5">Model no.</th>}
@@ -157,7 +157,7 @@ export function VariantPicker({ product, initialSelection, onEnquire, focusedId,
               {specLabels.map((l) => (
                 <th key={l} className="whitespace-nowrap px-4 py-2.5">{l}</th>
               ))}
-              <th className="px-4 py-2.5"><span className="sr-only">Enquire</span></th>
+              <th className="sticky right-0 bg-navy-50 px-3 py-2.5"><span className="sr-only">Enquire</span></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-navy-100">
@@ -182,7 +182,7 @@ export function VariantPicker({ product, initialSelection, onEnquire, focusedId,
                         >
                           <CatalogueImage src={v.images[0].url} alt="" className="h-full w-full object-contain" />
                           {v.images.length > 1 && (
-                            <span className="absolute bottom-0 right-0 rounded-tl bg-navy-900/75 px-1 text-[9px] font-bold text-white">
+                            <span className="absolute bottom-0 right-0 rounded-tl bg-navy-900/75 px-1 text-[11px] font-bold text-white">
                               {v.images.length}
                             </span>
                           )}
@@ -213,17 +213,18 @@ export function VariantPicker({ product, initialSelection, onEnquire, focusedId,
                       </td>
                     );
                   })}
-                  <td className="px-4 py-2.5 text-right">
+                  <td className="sticky right-0 bg-white/95 px-3 py-2.5 text-right shadow-[-10px_0_12px_-10px_rgba(11,31,58,0.25)] backdrop-blur-sm">
                     <div className="flex items-center justify-end gap-1.5">
                       <AddToEnquiryButton
                         target={{ kind: 'model', productId: product.id, variantId: v.id }}
                         name={v.modelNumber || variantSummary(product, v) || v.name || product.name}
                         compact
-                        className="px-1.5 py-1"
+                        className="px-2 py-2"
                       />
                       <button
                         onClick={() => onEnquire(v)}
-                        className="whitespace-nowrap rounded-md bg-accent-50 px-2.5 py-1 text-xs font-semibold text-accent-700 hover:bg-accent-100"
+                        type="button"
+                        className="whitespace-nowrap rounded-md bg-accent-50 px-3 py-2 text-xs font-semibold text-accent-700 hover:bg-accent-100"
                       >
                         Enquire
                       </button>

@@ -58,7 +58,7 @@ function Placeholder({ product, className = '' }: { product: Product; className?
       <span className="relative mt-3 line-clamp-2 font-display text-sm font-semibold leading-snug text-white">
         {product.name}
       </span>
-      <span className="relative mt-2 inline-flex items-center gap-1 text-[10px] font-medium uppercase tracking-wider text-navy-300">
+      <span className="relative mt-2 inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-wider text-navy-300">
         <Camera className="h-3 w-3" aria-hidden />
         Photo coming soon
       </span>

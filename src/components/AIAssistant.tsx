@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import {
-  AlertTriangle, ArrowUp, BadgeCheck, Clock, Eye, Info, LayoutGrid, MapPin, MessageCircle, Phone, RotateCcw, Send, X,
+  AlertTriangle, ArrowUp, BadgeCheck, Clock, Eye, Info, LayoutGrid, MapPin, Phone, RotateCcw, Send, X,
 } from 'lucide-react';
 import type { Product } from '@/catalogue/types';
 import { variantConfig, variantTitle, type FacetSelection } from '@/catalogue/options';
@@ -13,6 +13,7 @@ import { useAI } from '@/context/AIContext';
 import { company } from '@/config/company';
 import { track } from '@/lib/analytics';
 import { buildTelUrl, buildWhatsAppUrl } from '@/lib/contact';
+import { WhatsAppIcon } from '@/components/WhatsAppIcon';
 import { AssistantAvatar } from './AssistantIcon';
 import { ProductPhoto } from './ProductPhoto';
 import { AddToEnquiryButton } from './AddToEnquiryButton';
@@ -177,7 +178,7 @@ export function AIAssistant() {
           ref={launcherRef}
           type="button"
           onClick={() => setOpen(true)}
-          className="group fixed bottom-5 right-5 z-40 flex items-center gap-3 rounded-full bg-navy-900 p-1.5 text-white shadow-[0_10px_30px_rgba(11,31,58,0.35)] ring-1 ring-white/10 transition-all duration-200 hover:-translate-y-0.5 hover:bg-navy-800 hover:shadow-[0_14px_36px_rgba(11,31,58,0.42)] active:translate-y-0 sm:bottom-6 sm:right-6 sm:pr-5"
+          className="group fixed bottom-6 right-6 z-40 hidden items-center gap-3 rounded-full bg-navy-900 p-1.5 text-white shadow-[0_10px_30px_rgba(11,31,58,0.35)] ring-1 ring-white/10 transition-all duration-200 hover:-translate-y-0.5 hover:bg-navy-800 hover:shadow-[0_14px_36px_rgba(11,31,58,0.42)] active:translate-y-0 lg:flex lg:pr-5"
           aria-label="Open Protect AI Assistant"
           aria-haspopup="dialog"
         >
@@ -185,7 +186,7 @@ export function AIAssistant() {
             <AssistantAvatar size="lg" className="!rounded-full transition-transform duration-300 group-hover:rotate-12" />
             <span className="absolute -right-0.5 -top-0.5 h-3.5 w-3.5 rounded-full border-2 border-navy-900 bg-green-400" aria-hidden />
           </span>
-          <span className="hidden flex-col items-start leading-tight sm:flex">
+          <span className="flex flex-col items-start leading-tight">
             <span className="text-sm font-semibold">AI Product Assistant</span>
             <span className="text-[11px] font-medium text-navy-300">Find the right product</span>
           </span>
@@ -329,7 +330,7 @@ export function AIAssistant() {
               </button>
             </form>
             <div className="mt-2 flex items-center justify-between gap-2 px-0.5">
-              <p className="text-[10.5px] leading-snug text-navy-400">
+              <p className="text-[11px] leading-snug text-navy-500">
                 Uses only our catalogue. Prices &amp; stock confirmed on enquiry.
               </p>
               <div className="flex shrink-0 items-center gap-0.5">
@@ -342,7 +343,7 @@ export function AIAssistant() {
                   aria-label="Chat on WhatsApp"
                   title="WhatsApp"
                 >
-                  <MessageCircle className="h-4 w-4" />
+                  <WhatsAppIcon className="h-4 w-4 text-[#1DAA61]" />
                 </a>
                 <a
                   href={buildTelUrl(company.phones[0])}
@@ -431,7 +432,7 @@ function AssistantMessage({ reply, showFollowUps, disabled, onFollowUp, onAction
                     onClick={() => track('whatsapp_clicked', { source: 'ai_assistant' })}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs font-semibold text-green-700 transition-colors hover:bg-green-100"
                   >
-                    <MessageCircle className="h-3.5 w-3.5" />
+                    <WhatsAppIcon className="h-3.5 w-3.5 text-[#1DAA61]" />
                     {a.label}
                   </a>
                 ) : (
@@ -542,7 +543,7 @@ function BlockView({ block, disabled, onFollowUp, onAction, onView }: BlockProps
                 className="inline-flex items-center gap-1.5 rounded-lg border border-navy-200 bg-navy-50/60 px-2.5 py-1.5 text-xs font-medium text-navy-700 transition-colors hover:border-accent-300 hover:bg-accent-50 hover:text-accent-700 disabled:opacity-50"
               >
                 {category!.name}
-                <span className="rounded bg-white px-1 text-[10px] font-semibold text-navy-400">{count}</span>
+                <span className="rounded bg-white px-1 text-[11px] font-semibold text-navy-400">{count}</span>
               </button>
             ))}
           </div>
@@ -564,7 +565,7 @@ function BlockView({ block, disabled, onFollowUp, onAction, onView }: BlockProps
             >
               {brand!.isAuthorizedDealer && <BadgeCheck className="h-3.5 w-3.5 text-accent-500" aria-label="Authorized dealer" />}
               {brand!.name}
-              <span className="text-[10px] text-navy-400">({count})</span>
+              <span className="text-[11px] text-navy-400">({count})</span>
             </button>
           ))}
         </div>
@@ -594,7 +595,7 @@ function BlockView({ block, disabled, onFollowUp, onAction, onView }: BlockProps
       return (
         <div className="overflow-hidden rounded-lg border border-navy-100">
           <table className="w-full text-xs">
-            <thead className="bg-navy-50 text-[10px] uppercase tracking-wider text-navy-500">
+            <thead className="bg-navy-50 text-[11px] uppercase tracking-wider text-navy-500">
               <tr>
                 <th scope="col" className="px-2.5 py-1.5 text-left font-semibold">Model</th>
                 <th scope="col" className="px-2.5 py-1.5 text-right font-semibold">Printed M.R.P.</th>
@@ -670,7 +671,7 @@ function ProductResult({ product, hit, onView }: { product: Product; hit: Produc
         <ProductPhoto product={product} image={models[0]?.images[0]} className="!p-1" maxUpscale={2} />
       </button>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[10px] font-semibold uppercase tracking-wider text-accent-600">
+        <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-accent-600">
           {[brand?.name, category?.name].filter(Boolean).join(' · ')}
         </p>
         <h3 className="line-clamp-2 font-display text-[13px] font-bold leading-snug text-navy-900">{product.name}</h3>
@@ -679,11 +680,11 @@ function ProductResult({ product, hit, onView }: { product: Product; hit: Produc
         {models.length > 1 && (
           <div className="mt-1.5 flex flex-wrap gap-1">
             {models.slice(0, 4).map((v) => (
-              <span key={v.id} className="rounded bg-navy-50 px-1.5 py-0.5 text-[10px] font-medium text-navy-600">
+              <span key={v.id} className="rounded bg-navy-50 px-1.5 py-0.5 text-[11px] font-medium text-navy-600">
                 {variantTitle(product, v)}
               </span>
             ))}
-            {models.length > 4 && <span className="text-[10px] font-medium text-navy-400">+{models.length - 4} more</span>}
+            {models.length > 4 && <span className="text-[11px] font-medium text-navy-400">+{models.length - 4} more</span>}
           </div>
         )}
         {models.length === 0 && totalModels > 1 && (

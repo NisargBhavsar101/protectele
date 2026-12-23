@@ -1,8 +1,9 @@
-import { Phone, MessageCircle, MapPin, Clock, Mail, Navigation, Send, Building } from 'lucide-react';
+import { Phone, MapPin, Clock, Mail, Navigation, Send, Building } from 'lucide-react';
 import { company } from '@/config/company';
 import { buildTelUrl, buildWhatsAppUrl } from '@/lib/contact';
 import { useEnquiry } from '@/context/EnquiryContext';
 import { track } from '@/lib/analytics';
+import { WhatsAppIcon } from '@/components/WhatsAppIcon';
 import { useReveal } from '@/hooks/useReveal';
 
 export function Contact() {
@@ -12,7 +13,7 @@ export function Contact() {
   const waMsg = `Hello ${company.name}, I would like to enquire about your products.`;
 
   return (
-    <section id="contact" ref={ref} className="bg-navy-50/50 py-20 lg:py-28">
+    <section id="contact" ref={ref} className="bg-navy-50/50 py-14 sm:py-20 lg:py-28">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className={`reveal ${visible ? 'is-visible' : ''} mx-auto max-w-2xl text-center`}>
           <span className="text-sm font-semibold uppercase tracking-wider text-accent-600">
@@ -41,7 +42,7 @@ export function Contact() {
                     href={company.mapsDirectionsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-accent-600 hover:text-accent-700"
+                    className="mt-2 inline-flex items-center gap-1.5 py-1.5 text-sm font-semibold text-accent-600 hover:text-accent-700"
                   >
                     <Navigation className="h-4 w-4" />
                     Get Directions
@@ -64,7 +65,7 @@ export function Contact() {
                         key={phone}
                         href={buildTelUrl(phone)}
                         onClick={() => track('phone_clicked', { phone })}
-                        className="block text-sm font-medium text-navy-700 transition-colors hover:text-accent-600"
+                        className="block py-1 text-sm font-medium text-navy-700 transition-colors hover:text-accent-600"
                       >
                         {phone}
                       </a>
@@ -119,7 +120,7 @@ export function Contact() {
                 onClick={() => track('whatsapp_clicked', { source: 'contact' })}
                 className="flex items-center justify-center gap-2 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm font-semibold text-green-700 transition-colors hover:bg-green-100"
               >
-                <MessageCircle className="h-4 w-4" />
+                <WhatsAppIcon className="h-4 w-4 text-[#1DAA61]" />
                 WhatsApp
               </a>
               <button

@@ -113,7 +113,7 @@ function problems(p: Product): string[] {
 
 function Panel({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <section className="flex flex-col rounded-2xl border border-navy-100 bg-white shadow-card">
+    <section className="flex min-w-0 flex-col rounded-2xl border border-navy-100 bg-white shadow-card">
       <header className="flex items-center justify-between gap-3 border-b border-navy-100 px-5 py-3.5">
         <h2 className="font-display text-sm font-bold text-navy-900">{title}</h2>
         {action}
@@ -125,7 +125,7 @@ function Panel({ title, action, children }: { title: string; action?: ReactNode;
 
 function LinkButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (
-    <button type="button" onClick={onClick} className="inline-flex items-center gap-1 text-xs font-semibold text-accent-600 hover:text-accent-700">
+    <button type="button" onClick={onClick} className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap py-1.5 text-xs font-semibold text-accent-600 hover:text-accent-700">
       {children}
       <ArrowRight className="h-3.5 w-3.5" />
     </button>
@@ -195,7 +195,7 @@ export function Dashboard({ enquiryState, go, onEditProduct }: Props) {
       <div className="flex flex-col gap-4 rounded-2xl bg-gradient-to-br from-navy-900 via-navy-800 to-accent-900 px-6 py-6 text-white shadow-card sm:flex-row sm:items-center">
         <div className="flex-1">
           <p className="text-sm text-navy-200">{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-          <h1 className="mt-1 font-display text-2xl font-bold">{greeting()} 👋</h1>
+          <h2 className="mt-1 font-display text-2xl font-bold">{greeting()} 👋</h2>
           <p className="mt-1 max-w-xl text-sm text-navy-200">
             {enquiryState.newCount > 0
               ? `You have ${enquiryState.newCount} new enquir${enquiryState.newCount === 1 ? 'y' : 'ies'} waiting for a reply.`
@@ -283,7 +283,7 @@ export function Dashboard({ enquiryState, go, onEditProduct }: Props) {
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-2">
                           <span className="truncate text-sm font-semibold text-navy-900">{e.fullName}</span>
-                          <span className={`shrink-0 rounded-full px-1.5 py-px text-[10px] font-semibold ring-1 ring-inset ${s.tone}`}>{s.label}</span>
+                          <span className={`shrink-0 rounded-full px-1.5 py-px text-[11px] font-semibold ring-1 ring-inset ${s.tone}`}>{s.label}</span>
                         </span>
                         <span className="block truncate text-xs text-navy-500">{enquirySubject(e)}</span>
                       </span>
@@ -356,7 +356,7 @@ export function Dashboard({ enquiryState, go, onEditProduct }: Props) {
 
       {/* Recently updated */}
       <Panel title="Recently updated products" action={<LinkButton onClick={() => go('products')}>Open product list</LinkButton>}>
-        <ul className="grid gap-px bg-navy-100 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-px bg-navy-100 sm:grid-cols-2 xl:grid-cols-3">
           {recent.map((p) => {
             const img = productCoverImage(p);
             return (

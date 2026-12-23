@@ -145,7 +145,7 @@ function Sidebar({
       <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-2" aria-label="Admin sections">
         {NAV.map((g) => (
           <div key={g.group}>
-            <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-navy-400">{g.group}</p>
+            <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-navy-300">{g.group}</p>
             <ul className="space-y-0.5">
               {g.items.map((item) => {
                 const active = section === item.id;

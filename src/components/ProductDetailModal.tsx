@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { X, MessageCircle, Phone, Tag, CheckCircle2, ChevronLeft, ChevronRight, Building2, Layers, ShieldCheck } from 'lucide-react';
+import { X, Send, Phone, Tag, CheckCircle2, ChevronLeft, ChevronRight, Building2, Layers, ShieldCheck } from 'lucide-react';
 import { productGallery } from '@/catalogue/images';
 import { CatalogueImage } from './CatalogueImage';
 import { useProductDetail } from '@/context/ProductDetailContext';
@@ -14,6 +14,8 @@ import { facetsToSelection, variantSummary } from '@/catalogue/options';
 import { company } from '@/config/company';
 import { buildWhatsAppUrl, buildEnquiryWhatsAppMessage, buildTelUrl } from '@/lib/contact';
 import { track } from '@/lib/analytics';
+import { useDialogFocus } from '@/hooks/useDialogFocus';
+import { WhatsAppIcon } from '@/components/WhatsAppIcon';
 
 function groupSpecs(specs: Specification[]): [string, Specification[]][] {
   const groups = new Map<string, Specification[]>();
@@ -34,6 +36,7 @@ export function ProductDetailModal() {
   const [imageIndex, setImageIndex] = useState(0);
   const [focused, setFocused] = useState<ProductVariant | undefined>();
   const panelRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(!!product, panelRef);
 
   useEffect(() => {
     setImageIndex(0);
@@ -107,11 +110,11 @@ export function ProductDetailModal() {
       className="fixed inset-0 z-[60] flex items-center justify-center p-4 animate-fade-in"
       role="dialog"
       aria-modal="true"
-      aria-label={`${product.name} details`}
+      aria-labelledby="product-detail-title"
     >
       <div className="absolute inset-0 bg-navy-950/70 backdrop-blur-sm" onClick={closeDetail} />
 
-      <div ref={panelRef} className="relative z-10 w-full max-w-4xl overflow-hidden rounded-2xl bg-white shadow-2xl animate-slide-up max-h-[90vh] overflow-y-auto scrollbar-thin">
+      <div ref={panelRef} tabIndex={-1} className="relative z-10 w-full max-w-4xl overflow-hidden rounded-2xl bg-white shadow-2xl outline-none animate-slide-up max-h-[90vh] max-h-[90dvh] overflow-y-auto scrollbar-thin">
         <button
           onClick={closeDetail}
           className="absolute right-4 top-4 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-navy-700 shadow-card transition-colors hover:bg-white"
@@ -174,7 +177,7 @@ export function ProductDetailModal() {
                     i === imageIndex ? 'border-accent-500' : 'border-transparent opacity-70 hover:opacity-100'
                   }`}
                   aria-label={`Show image ${i + 1}`}
-                  aria-current={i === imageIndex}
+                  aria-current={i === imageIndex ? 'true' : undefined}
                 >
                   <CatalogueImage src={img.url} alt="" className="h-full w-full object-contain" />
                 </button>
@@ -197,11 +200,11 @@ export function ProductDetailModal() {
                 type="button"
                 onClick={handleBrandEnquire}
                 title={`Enquire about the full ${brand.name} range`}
-                className="inline-flex items-center gap-1 rounded-full bg-accent-50 px-3 py-1 text-xs font-semibold text-accent-700 transition-colors hover:bg-accent-100"
+                className="inline-flex items-center gap-1 rounded-full bg-accent-50 px-3 py-1.5 text-xs font-semibold text-accent-700 transition-colors hover:bg-accent-100"
               >
                 <Building2 className="h-3 w-3" />
                 {brand.name}
-                <span className="font-normal text-accent-600/80">· enquire about brand</span>
+                <span className="font-normal text-accent-700">· enquire about brand</span>
               </button>
             )}
             {brand?.isAuthorizedDealer && (
@@ -218,7 +221,7 @@ export function ProductDetailModal() {
             )}
           </div>
 
-          <h2 className="mt-3 font-display text-2xl font-bold text-navy-900">{product.name}</h2>
+          <h2 id="product-detail-title" className="mt-3 font-display text-2xl font-bold text-navy-900">{product.name}</h2>
           {product.shortDescription && (
             <p className="mt-2 text-navy-600 leading-relaxed">{product.shortDescription}</p>
           )}
@@ -311,7 +314,7 @@ export function ProductDetailModal() {
               onClick={() => handleEnquire(focused)}
               className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-accent-500 px-5 py-3 text-sm font-semibold text-white shadow-glow transition-all hover:bg-accent-600 active:scale-95"
             >
-              <MessageCircle className="h-4 w-4" />
+              <Send className="h-4 w-4" />
               {focused ? `Enquire for ${focusedLabel}` : 'Request Product Enquiry'}
             </button>
             <AddToEnquiryButton target={targetFor(focused)} name={focused ? focusedLabel : product.name} />
@@ -319,7 +322,7 @@ export function ProductDetailModal() {
               onClick={handleWhatsApp}
               className="flex items-center justify-center gap-2 rounded-lg border border-green-200 bg-green-50 px-5 py-3 text-sm font-semibold text-green-700 transition-all hover:bg-green-100"
             >
-              <MessageCircle className="h-4 w-4" />
+              <WhatsAppIcon className="h-4 w-4 text-[#1DAA61]" />
               WhatsApp
             </button>
             <a

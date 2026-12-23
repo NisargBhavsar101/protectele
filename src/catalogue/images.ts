@@ -80,3 +80,11 @@ export function productGallery(p: Product, variant?: ProductVariant): ProductIma
 
 /** Accepted image URL forms: https, site paths (/products/x.jpg), local uploads. */
 export const IMAGE_URL_PATTERN = /^(https?:\/\/|\/[^/]|local-media:)/i;
+
+/**
+ * Photos bundled with the site (public/products, public/brands) have a WebP copy
+ * made by scripts/optimize-images.py, about a third of the size. Returns its URL.
+ */
+export function webpSibling(src: string): string | null {
+  return /^\/(products|brands)\/[^?#]+\.(jpe?g|png)$/i.test(src) ? src.replace(/\.(jpe?g|png)$/i, '.webp') : null;
+}

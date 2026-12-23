@@ -32,7 +32,7 @@ export function About() {
   ];
 
   return (
-    <section id="about" ref={ref} className="bg-navy-50/50 py-20 lg:py-28">
+    <section id="about" ref={ref} className="bg-navy-50/50 py-14 sm:py-20 lg:py-28">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
           {/* Left: copy + image */}

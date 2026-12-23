@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Search, SlidersHorizontal, X, PackageSearch, Building2, AlertCircle } from 'lucide-react';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { Search, SlidersHorizontal, X, PackageSearch, Building2, AlertCircle, ChevronDown } from 'lucide-react';
 import { useCatalogue } from '@/context/CatalogueContext';
 import { matchesQuery } from '@/catalogue/selectors';
 import { buildFacets, matchesFacets, type FacetSelection } from '@/catalogue/options';
@@ -7,6 +7,9 @@ import { useReveal } from '@/hooks/useReveal';
 import { ProductCard } from './ProductCard';
 
 type SortKey = 'featured' | 'name-asc' | 'name-desc';
+
+/** Cards shown at first and added per "Show more": keeps the page short on phones and saves image downloads. */
+const PAGE_SIZE = 12;
 
 export function Products() {
   const { ref, visible } = useReveal();
@@ -17,6 +20,9 @@ export function Products() {
   const [activeFamily, setActiveFamily] = useState<string>('all');
   const [facetSel, setFacetSel] = useState<FacetSelection>({});
   const [sort, setSort] = useState<SortKey>('featured');
+  const [shown, setShown] = useState(PAGE_SIZE);
+  // Typing stays responsive while the list re-filters.
+  const deferredQuery = useDeferredValue(query);
 
   const chooseCategory = (id: string) => {
     setActiveCategory(id);
@@ -76,7 +82,7 @@ export function Products() {
     });
 
   const filtered = useMemo(() => {
-    let list = inScope.filter((p) => matchesFacets(p, activeFacetSel) && matchesQuery(p, index, query));
+    let list = inScope.filter((p) => matchesFacets(p, activeFacetSel) && matchesQuery(p, index, deferredQuery));
     list = [...list];
     switch (sort) {
       case 'name-asc':
@@ -89,7 +95,11 @@ export function Products() {
         list.sort((a, b) => Number(b.featured) - Number(a.featured) || a.sortOrder - b.sortOrder);
     }
     return list;
-  }, [inScope, activeFacetSel, index, query, sort]);
+  }, [inScope, activeFacetSel, index, deferredQuery, sort]);
+
+  // A new search or filter starts again from the first page.
+  useEffect(() => setShown(PAGE_SIZE), [deferredQuery, activeCategory, activeFamily, activeBrand, activeFacetSel, sort]);
+  const visibleProducts = filtered.slice(0, shown);
 
   const resetFilters = () => {
     setQuery('');
@@ -98,17 +108,17 @@ export function Products() {
   };
 
   const chip = (active: boolean) =>
-    `rounded-full px-4 py-1.5 text-xs font-semibold transition-all ${
+    `shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold transition-all sm:py-1.5 ${
       active ? 'bg-navy-900 text-white shadow-card' : 'bg-navy-50 text-navy-600 hover:bg-navy-100'
     }`;
 
   return (
-    <section id="products" ref={ref} className="bg-white py-20 lg:py-28">
+    <section id="products" ref={ref} className="bg-white py-14 sm:py-20 lg:py-28">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Heading */}
         <div className={`reveal ${visible ? 'is-visible' : ''} mx-auto max-w-2xl text-center`}>
           <span className="text-sm font-semibold uppercase tracking-wider text-accent-600">
-            Our Products
+            Product Catalogue
           </span>
           <h2 className="mt-3 text-3xl font-bold text-navy-900 sm:text-4xl">Our Products</h2>
           <p className="mt-4 text-navy-600">
@@ -140,6 +150,7 @@ export function Products() {
                 </button>
               )}
             </div>
+            <div className="grid grid-cols-2 gap-3 sm:flex">
             {visibleBrands.length > 0 && (
               <div className="relative">
                 <Building2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-navy-400" />
@@ -171,21 +182,29 @@ export function Products() {
                 <option value="name-desc">Name: Z to A</option>
               </select>
             </div>
+            </div>
           </div>
 
           {/* Category filters */}
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
-            <button onClick={() => chooseCategory('all')} className={chip(activeCategory === 'all')}>
+          {/* Phones: one swipeable row. Larger screens: wrapped and centred. */}
+          <div
+            className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-thin sm:mx-0 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0 sm:pb-0"
+            role="group"
+            aria-label="Filter by category"
+          >
+            <button type="button" onClick={() => chooseCategory('all')} aria-pressed={activeCategory === 'all'} className={chip(activeCategory === 'all')}>
               All
             </button>
             {visibleCategories.map((cat) => (
               <button
                 key={cat.id}
+                type="button"
                 onClick={() => chooseCategory(cat.id)}
+                aria-pressed={activeCategory === cat.id}
                 className={chip(activeCategory === cat.id)}
               >
                 {cat.name}
-                <span className="ml-1.5 opacity-60">{categoryCounts.get(cat.id)}</span>
+                <span className={`ml-1.5 ${activeCategory === cat.id ? 'text-white/70' : 'text-navy-500'}`}>{categoryCounts.get(cat.id)}</span>
               </button>
             ))}
           </div>
@@ -195,6 +214,8 @@ export function Products() {
               {[{ id: 'all', name: 'All families', count: inScope.length }, ...visibleFamilies.map((x) => ({ id: x.family.id, name: x.family.name, count: x.count }))].map((f) => (
                 <button
                   key={f.id}
+                  type="button"
+                  aria-pressed={activeFamily === f.id}
                   onClick={() => {
                     setActiveFamily(f.id);
                     setFacetSel({});
@@ -206,7 +227,7 @@ export function Products() {
                   }`}
                 >
                   {f.name}
-                  {f.id !== 'all' && <span className="ml-1 opacity-60">{f.count}</span>}
+                  {f.id !== 'all' && <span className="ml-1 text-navy-500">{f.count}</span>}
                 </button>
               ))}
             </div>
@@ -273,11 +294,28 @@ export function Products() {
             </p>
 
             {filtered.length > 0 ? (
+              <>
               <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {filtered.map((product) => (
+                {visibleProducts.map((product) => (
                   <ProductCard key={product.id} product={product} filters={activeFacetSel} />
                 ))}
               </div>
+              {filtered.length > shown && (
+                <div className="mt-10 flex flex-col items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShown((n) => n + PAGE_SIZE)}
+                    className="inline-flex items-center gap-2 rounded-lg border border-navy-200 bg-white px-6 py-3 text-sm font-semibold text-navy-800 shadow-card transition-all hover:border-accent-300 hover:text-accent-700"
+                  >
+                    Show more products
+                    <ChevronDown className="h-4 w-4" aria-hidden />
+                  </button>
+                  <p className="text-xs text-navy-500">
+                    Showing {visibleProducts.length} of {filtered.length}
+                  </p>
+                </div>
+              )}
+              </>
             ) : (
               !error && (
                 <div className="mt-12 flex flex-col items-center justify-center text-center">
