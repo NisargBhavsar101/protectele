@@ -155,7 +155,7 @@ export function OptionsEditor({ product, onChange, issues }: Props) {
                           className="bg-transparent px-1.5 py-0.5 text-xs font-medium text-navy-800 focus:outline-none"
                           aria-label={`${o.name || 'Option'} value`}
                         />
-                        {n > 0 && <span className="px-1 text-[10px] tabular-nums text-accent-700">{n}</span>}
+                        {n > 0 && <span className="px-1 text-[11px] tabular-nums text-accent-700">{n}</span>}
                         <button
                           type="button"
                           onClick={() =>

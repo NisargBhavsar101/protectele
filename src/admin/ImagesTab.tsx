@@ -108,7 +108,7 @@ function Coverage({ onEdit }: { onEdit: (p: Product) => void }) {
 
       <ul className="divide-y divide-navy-100 overflow-hidden rounded-xl border border-navy-100">
         {shown.map((r) => (
-          <li key={r.p.id} className="flex items-center gap-3 px-3 py-2">
+          <li key={r.p.id} className="flex flex-wrap items-center gap-3 px-3 py-2 sm:flex-nowrap">
             <div className="h-12 w-16 shrink-0 overflow-hidden rounded-lg bg-navy-50 p-1">
               {r.cover ? (
                 <CatalogueImage src={r.cover.url} alt="" className="h-full w-full object-contain" />
@@ -133,7 +133,7 @@ function Coverage({ onEdit }: { onEdit: (p: Product) => void }) {
             ) : r.modelsWithPhotos === r.models ? (
               <CheckCircle2 className="h-4 w-4 shrink-0 text-green-600" aria-label="Complete" />
             ) : null}
-            <button type="button" className={btn.ghost} onClick={() => onEdit(r.p)}>
+            <button type="button" className={`${btn.ghost} w-full whitespace-nowrap border border-navy-200 sm:w-auto sm:border-0`} onClick={() => onEdit(r.p)}>
               Manage photos
             </button>
           </li>

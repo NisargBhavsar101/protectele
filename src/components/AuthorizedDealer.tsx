@@ -1,4 +1,4 @@
-import { Award, BadgeCheck, MessageCircle } from 'lucide-react';
+import { Award, BadgeCheck, Send } from 'lucide-react';
 import { useEnquiry } from '@/context/EnquiryContext';
 import { track } from '@/lib/analytics';
 import { useReveal } from '@/hooks/useReveal';
@@ -19,7 +19,7 @@ export function AuthorizedDealer() {
     : company.dealers.map((name) => ({ key: name, brandId: null as string | null, name, logo: '', note: '' }));
 
   return (
-    <section ref={ref} className="bg-white py-20 lg:py-24">
+    <section ref={ref} className="bg-white py-14 sm:py-20 lg:py-24">
       <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
         <div className={`reveal ${visible ? 'is-visible' : ''} text-center`}>
           <span className="inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-accent-600">
@@ -39,10 +39,10 @@ export function AuthorizedDealer() {
           {dealers.map((d) => (
             <div
               key={d.key}
-              className="flex items-center gap-5 rounded-2xl border border-navy-100 bg-gradient-to-br from-navy-50/60 to-white p-6 shadow-card transition-all hover:border-accent-200 hover:shadow-card-hover sm:p-8"
+              className="flex flex-col items-start gap-4 rounded-2xl border border-navy-100 bg-gradient-to-br from-navy-50/60 to-white p-5 shadow-card sm:flex-row sm:items-center sm:gap-5 sm:p-6 transition-all hover:border-accent-200 hover:shadow-card-hover sm:p-8"
             >
               {d.logo ? (
-                <div className="flex h-20 w-36 shrink-0 items-center justify-center rounded-xl border border-navy-100 bg-white p-2">
+                <div className="flex h-20 w-40 shrink-0 items-center justify-center rounded-xl border border-navy-100 bg-white p-2 sm:w-36">
                   <CatalogueImage
                     src={d.logo}
                     alt={`${d.name} logo`}
@@ -61,17 +61,18 @@ export function AuthorizedDealer() {
                   <BadgeCheck className="h-4 w-4" aria-hidden />
                   Authorized Dealer
                 </p>
-                {d.note && <p className="mt-1 text-xs text-navy-500">{d.note}</p>}
+                {d.note && <p className="mt-1 text-[13px] leading-relaxed text-navy-600">{d.note}</p>}
                 <button
                   type="button"
+                  aria-label={`Send an enquiry about ${d.name}`}
                   onClick={() => {
                     track('enquiry_started', { brand: d.name });
                     openEnquiry(d.brandId ? { kind: 'brand', brandId: d.brandId } : undefined);
                   }}
-                  className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-navy-900 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-accent-600"
+                  className="mt-3 inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-navy-900 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-600"
                 >
-                  <MessageCircle className="h-3.5 w-3.5" />
-                  Enquire about {d.name}
+                  <Send className="h-3.5 w-3.5" />
+                  Send enquiry
                 </button>
               </div>
             </div>

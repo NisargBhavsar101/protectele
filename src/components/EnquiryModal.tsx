@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
-  X, Send, CheckCircle2, AlertCircle, Loader2, MessageCircle, Trash2, Package, Plus, Minus, Building2, ShoppingBag,
+  X, Send, CheckCircle2, AlertCircle, Loader2, Trash2, Package, Plus, Minus, Building2, ShoppingBag,
   ClipboardList, Phone, Mail,
 } from 'lucide-react';
 import { useEnquiry } from '@/context/EnquiryContext';
@@ -12,6 +12,8 @@ import { itemMeta, summarizeItems, targetKey, type EnquiryTarget } from '@/enqui
 import { useEnquiryList } from '@/enquiries/useEnquiryList';
 import { CatalogueImage } from './CatalogueImage';
 import { EnquiryItemPicker } from './EnquiryItemPicker';
+import { WhatsAppIcon } from '@/components/WhatsAppIcon';
+import { useDialogFocus } from '@/hooks/useDialogFocus';
 
 type Status = 'idle' | 'loading' | 'success' | 'error';
 
@@ -80,6 +82,8 @@ export function EnquiryModal() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   // Honeypot: hidden from people, filled in by spam bots.
   const [trap, setTrap] = useState('');
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(enquiryOpen, panelRef);
 
   useEffect(() => {
     if (!enquiryOpen) return;
@@ -103,6 +107,8 @@ export function EnquiryModal() {
     const e = contactErrors(form);
     if (!form.message.trim()) e.message = 'Please describe your requirement';
     setErrors(e);
+    const first = (['fullName', 'phone', 'email', 'message'] as const).find((k) => e[k]);
+    if (first) document.getElementById(first)?.focus();
     return Object.keys(e).length === 0;
   };
 
@@ -201,7 +207,7 @@ export function EnquiryModal() {
     >
       <div className="absolute inset-0 bg-navy-950/70 backdrop-blur-sm" onClick={closeEnquiry} />
 
-      <div className="relative z-10 flex max-h-[96vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl animate-slide-up sm:max-h-[92vh] sm:rounded-2xl">
+      <div ref={panelRef} tabIndex={-1} className="relative z-10 flex max-h-[96vh] max-h-[96dvh] w-full max-w-3xl outline-none flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl animate-slide-up sm:max-h-[92vh] sm:rounded-2xl">
         {/* Header */}
         <div className="flex shrink-0 items-start justify-between gap-4 bg-gradient-to-r from-navy-900 to-navy-800 px-5 py-4 sm:px-7 sm:py-5">
           <div className="flex items-start gap-3">
@@ -228,7 +234,7 @@ export function EnquiryModal() {
 
         {status === 'success' ? (
           <div className="overflow-y-auto px-6 py-10 sm:px-8">
-            <div className="flex flex-col items-center text-center animate-scale-in">
+            <div className="flex flex-col items-center text-center animate-scale-in" role="status">
               <div className="flex h-16 w-16 items-center justify-center rounded-full bg-green-50 text-green-500">
                 <CheckCircle2 className="h-9 w-9" />
               </div>
@@ -330,7 +336,7 @@ export function EnquiryModal() {
                                   <p className="text-sm font-semibold leading-snug text-navy-900">
                                     {item.kind === 'brand' ? item.brandName : item.productName}
                                   </p>
-                                  <span className={`rounded-full px-2 py-px text-[10px] font-semibold uppercase tracking-wide ring-1 ring-inset ${kindCls}`}>
+                                  <span className={`rounded-full px-2 py-px text-[11px] font-semibold uppercase tracking-wide ring-1 ring-inset ${kindCls}`}>
                                     {kindLabel}
                                   </span>
                                 </div>
@@ -356,7 +362,7 @@ export function EnquiryModal() {
                             <button
                               type="button"
                               onClick={() => removeFromList(entry.key)}
-                              className="order-none self-start rounded-lg p-1.5 text-navy-400 transition-colors hover:bg-red-50 hover:text-red-600 sm:order-last sm:self-center"
+                              className="order-none self-start rounded-lg p-2 text-navy-500 transition-colors hover:bg-red-50 hover:text-red-600 sm:order-last sm:self-center"
                               aria-label={`Remove ${item.label}`}
                             >
                               <Trash2 className="h-4 w-4" />
@@ -412,7 +418,7 @@ export function EnquiryModal() {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <label htmlFor="fullName" className={labelCls}>
-                      Full name <span className="text-red-500">*</span>
+                      Full name <span className="text-red-600" aria-hidden="true">*</span>
                     </label>
                     <input
                       id="fullName"
@@ -424,8 +430,10 @@ export function EnquiryModal() {
                       placeholder="Your full name"
                       autoComplete="name"
                       aria-invalid={!!errors.fullName}
+                      aria-describedby={errors.fullName ? 'fullName-error' : undefined}
+                      aria-required="true"
                     />
-                    {errors.fullName && <p className="mt-1 text-xs text-red-600">{errors.fullName}</p>}
+                    {errors.fullName && <p id="fullName-error" className="mt-1 text-xs text-red-600">{errors.fullName}</p>}
                   </div>
                   <div>
                     <label htmlFor="companyName" className={labelCls}>
@@ -444,7 +452,7 @@ export function EnquiryModal() {
                   </div>
                   <div>
                     <label htmlFor="phone" className={labelCls}>
-                      Mobile number <span className="text-red-500">*</span>
+                      Mobile number <span className="text-red-600" aria-hidden="true">*</span>
                     </label>
                     <input
                       id="phone"
@@ -457,8 +465,10 @@ export function EnquiryModal() {
                       placeholder="+91 98765 43210"
                       autoComplete="tel"
                       aria-invalid={!!errors.phone}
+                      aria-describedby={errors.phone ? 'phone-error' : undefined}
+                      aria-required="true"
                     />
-                    {errors.phone && <p className="mt-1 text-xs text-red-600">{errors.phone}</p>}
+                    {errors.phone && <p id="phone-error" className="mt-1 text-xs text-red-600">{errors.phone}</p>}
                   </div>
                   <div>
                     <label htmlFor="email" className={labelCls}>
@@ -474,8 +484,9 @@ export function EnquiryModal() {
                       placeholder="you@company.com"
                       autoComplete="email"
                       aria-invalid={!!errors.email}
+                      aria-describedby={errors.email ? 'email-error' : undefined}
                     />
-                    {errors.email && <p className="mt-1 text-xs text-red-600">{errors.email}</p>}
+                    {errors.email && <p id="email-error" className="mt-1 text-xs text-red-600">{errors.email}</p>}
                   </div>
                 </div>
 
@@ -485,7 +496,7 @@ export function EnquiryModal() {
                     {(
                       [
                         ['Phone', Phone],
-                        ['WhatsApp', MessageCircle],
+                        ['WhatsApp', WhatsAppIcon],
                         ['Email', Mail],
                       ] as const
                     ).map(([m, Icon]) => (
@@ -494,13 +505,13 @@ export function EnquiryModal() {
                         type="button"
                         onClick={() => update('contactMethod', m as ContactMethod)}
                         aria-pressed={form.contactMethod === m}
-                        className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium transition-all ${
+                        className={`flex min-w-0 items-center justify-center gap-1.5 rounded-lg border px-2 py-2.5 text-[13px] font-medium transition-all sm:gap-2 sm:px-3 sm:text-sm ${
                           form.contactMethod === m
                             ? 'border-accent-400 bg-accent-50 text-accent-700 ring-1 ring-accent-400'
                             : 'border-navy-200 text-navy-600 hover:border-navy-300 hover:bg-navy-50'
                         }`}
                       >
-                        <Icon className="h-4 w-4" />
+                        <Icon className="h-4 w-4 shrink-0" />
                         {m}
                       </button>
                     ))}
@@ -533,7 +544,7 @@ export function EnquiryModal() {
                   </div>
                 )}
                 <label htmlFor="message" className={labelCls}>
-                  Message <span className="text-red-500">*</span>
+                  Message <span className="text-red-600" aria-hidden="true">*</span>
                 </label>
                 <textarea
                   id="message"
@@ -544,15 +555,17 @@ export function EnquiryModal() {
                   className={`${inputCls('message')} resize-y`}
                   placeholder="e.g. Required for panel upgrade at Ahmedabad site, delivery within 2 weeks…"
                   aria-invalid={!!errors.message}
+                  aria-describedby={errors.message ? 'message-error' : undefined}
+                  aria-required="true"
                 />
                 <div className="mt-1 flex justify-between gap-2 text-xs">
-                  <span className="text-red-600">{errors.message}</span>
+                  <span id="message-error" className="text-red-600">{errors.message}</span>
                   <span className="text-navy-400 tabular-nums">{form.message.length}/4000</span>
                 </div>
               </section>
 
               {status === 'error' && (
-                <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                <div role="alert" className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                   <AlertCircle className="h-4 w-4 shrink-0" />
                   {submitError || 'Something went wrong. Please try again or contact us directly.'}
                 </div>
@@ -580,7 +593,7 @@ export function EnquiryModal() {
                     onClick={handleWhatsApp}
                     className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-green-200 bg-white px-4 py-2.5 text-sm font-semibold text-green-700 transition-all hover:border-green-300 hover:bg-green-50 sm:flex-none"
                   >
-                    <MessageCircle className="h-4 w-4" />
+                    <WhatsAppIcon className="h-4 w-4 text-[#1DAA61]" />
                     WhatsApp
                   </button>
                   <button

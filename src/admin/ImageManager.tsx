@@ -183,7 +183,7 @@ export function ImageManager({
                   onClick={() => onChange(images.map((x, j) => ({ ...x, isPrimary: j === i })))}
                   aria-pressed={img.isPrimary}
                   title={img.isPrimary ? 'Primary image' : 'Make primary'}
-                  className={`absolute left-2 top-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide shadow-sm transition-colors ${
+                  className={`absolute left-2 top-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide shadow-sm transition-colors ${
                     img.isPrimary ? 'bg-accent-500 text-white' : 'bg-white/90 text-navy-500 hover:text-accent-600'
                   }`}
                 >
@@ -518,7 +518,7 @@ function LibraryPicker({
                       </div>
                       <div className="p-2">
                         <p className="line-clamp-2 text-[11px] font-medium leading-snug text-navy-700">{it.alt || 'Untitled image'}</p>
-                        <p className="mt-0.5 truncate text-[10px] text-navy-400">
+                        <p className="mt-0.5 truncate text-[11px] text-navy-400">
                           {it.usedBy.length ? `Used: ${it.usedBy[0]}${it.usedBy.length > 1 ? ` +${it.usedBy.length - 1}` : ''}` : it.uploaded ? 'Uploaded · unused' : 'Catalogue photo · unused'}
                         </p>
                       </div>

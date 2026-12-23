@@ -331,10 +331,10 @@ export function ProductList({ onEdit, onCreate }: Props) {
                     {index.categoryById.get(p.categoryId)?.name ?? '—'}
                     {fam && <div className="text-xs text-navy-400">{fam.name}</div>}
                   </td>
-                  <td className="px-4 py-3 text-navy-700">{p.brandId ? index.brandById.get(p.brandId)?.name : <span className="text-navy-300">—</span>}</td>
-                  <td className="px-4 py-3 text-right tabular-nums text-navy-700">{p.variants.length || <span className="text-navy-300">0</span>}</td>
-                  <td className="px-4 py-3 text-right tabular-nums text-navy-700">{specCount || <span className="text-navy-300">0</span>}</td>
-                  <td className="px-4 py-3 text-right tabular-nums text-navy-700">{p.images.length || <span className="text-red-400">0</span>}</td>
+                  <td className="px-4 py-3 text-navy-700">{p.brandId ? index.brandById.get(p.brandId)?.name : <span className="text-navy-400">—</span>}</td>
+                  <td className="px-4 py-3 text-right tabular-nums text-navy-700">{p.variants.length || <span className="text-navy-400">0</span>}</td>
+                  <td className="px-4 py-3 text-right tabular-nums text-navy-700">{specCount || <span className="text-navy-400">0</span>}</td>
+                  <td className="px-4 py-3 text-right tabular-nums text-navy-700">{p.images.length || <span className="font-semibold text-red-600">0</span>}</td>
                   <td className="px-4 py-3">
                     <span
                       className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${

@@ -9,7 +9,7 @@ export default {
           100: '#d9e2f0',
           200: '#b3c5e0',
           300: '#8da5cf',
-          400: '#5e7ab0',
+          400: '#5470a6',
           500: '#3a578f',
           600: '#2c4474',
           700: '#1f3259',
@@ -23,7 +23,7 @@ export default {
           200: '#bcdcff',
           300: '#8ec5ff',
           400: '#59a6ff',
-          500: '#2e7cf6',
+          500: '#1f6fec',
           600: '#1a63e0',
           700: '#1650b8',
           800: '#184495',
@@ -32,8 +32,8 @@ export default {
         },
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        display: ['Space Grotesk', 'Inter', 'sans-serif'],
+        sans: ['"Inter Variable"', 'Inter', 'system-ui', '-apple-system', '"Segoe UI"', 'Roboto', 'sans-serif'],
+        display: ['"Archivo Variable"', 'Archivo', '"Inter Variable"', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
         card: '0 1px 2px rgba(11,31,58,0.04), 0 4px 16px rgba(11,31,58,0.06)',

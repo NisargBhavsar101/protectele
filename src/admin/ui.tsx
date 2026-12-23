@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { cloneElement, isValidElement, useEffect, useId, useState } from 'react';
 import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
 import { AlertCircle, AlertTriangle } from 'lucide-react';
 import type { ValidationIssue } from '@/catalogue/validation';
@@ -34,13 +34,19 @@ interface FieldProps {
 }
 
 export function Field({ label, htmlFor, required, hint, issue, children, className = '' }: FieldProps) {
+  const autoId = useId();
+  // Tie the label to a lone input/select/textarea child that has no id of its own.
+  const control =
+    !htmlFor && isValidElement<{ id?: string }>(children) && !children.props.id && [TextInput, TextArea, Select, 'input', 'select', 'textarea'].includes(children.type as never)
+      ? cloneElement(children, { id: autoId })
+      : null;
   return (
     <div className={className}>
-      <label htmlFor={htmlFor} className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-600">
+      <label htmlFor={htmlFor ?? (control ? autoId : undefined)} className="mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-600">
         {label}
-        {required && <span className="ml-0.5 text-red-500">*</span>}
+        {required && <span className="ml-0.5 text-red-600" aria-hidden="true">*</span>}
       </label>
-      {children}
+      {control ?? children}
       {issue ? <IssueText issue={issue} /> : hint && <p className="mt-1 text-xs text-navy-400">{hint}</p>}
     </div>
   );
@@ -65,6 +71,7 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
         type="button"
         role="switch"
         aria-checked={checked}
+        aria-label={label}
         onClick={() => onChange(!checked)}
         className={`relative h-5 w-9 rounded-full transition-colors ${checked ? 'bg-accent-500' : 'bg-navy-200'}`}
       >

@@ -18,7 +18,7 @@ export function FeaturedProducts() {
     document.querySelector('#products')?.scrollIntoView({ behavior: 'smooth' });
 
   return (
-    <section ref={ref} className="bg-white py-20 lg:py-24" hidden={featuredProducts.length === 0}>
+    <section ref={ref} className="bg-white py-14 sm:py-20 lg:py-24" hidden={featuredProducts.length === 0}>
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className={`reveal ${visible ? 'is-visible' : ''} flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end`}>
           <div>
@@ -29,7 +29,8 @@ export function FeaturedProducts() {
           </div>
           <button
             onClick={scrollToProducts}
-            className="group inline-flex items-center gap-1.5 text-sm font-semibold text-accent-600 transition-colors hover:text-accent-700"
+            type="button"
+            className="group inline-flex items-center gap-1.5 py-2 text-sm font-semibold text-accent-600 transition-colors hover:text-accent-700"
           >
             View all products
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
@@ -44,7 +45,7 @@ export function FeaturedProducts() {
             >
               <div className="relative aspect-[4/3] overflow-hidden bg-navy-50">
                 <ProductPhoto product={p} imgClassName="transition-transform duration-500 group-hover:scale-105" />
-                <span className="absolute left-3 top-3 flex items-center gap-1 rounded-full bg-accent-500 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">
+                <span className="absolute left-3 top-3 flex items-center gap-1 rounded-full bg-accent-500 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-white">
                   <Star className="h-3 w-3 fill-white" />
                   Featured
                 </span>

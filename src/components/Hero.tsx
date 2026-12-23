@@ -41,7 +41,7 @@ export function Hero() {
       <div className="absolute -right-20 bottom-0 h-80 w-80 rounded-full bg-accent-700/30 blur-3xl" aria-hidden />
 
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid items-center gap-12 py-16 lg:grid-cols-2 lg:py-24">
+        <div className="grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-2 lg:gap-12 lg:py-24">
           {/* Left: copy */}
           <div className="animate-fade-up">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-accent-300">
@@ -49,7 +49,7 @@ export function Hero() {
               Electrical & Industrial Automation
             </span>
 
-            <h1 className="mt-6 text-4xl font-bold leading-[1.1] text-white text-balance sm:text-5xl lg:text-[3.4rem]">
+            <h1 className="mt-6 text-[2.15rem] font-extrabold leading-[1.08] tracking-[-0.02em] text-white text-balance sm:text-5xl lg:text-[3.5rem]">
               Reliable Electrical & Automation Products{' '}
               <span className="text-accent-400">Since 1992</span>
             </h1>
@@ -60,23 +60,23 @@ export function Hero() {
               products and dependable service from Ahmedabad, Gujarat.
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-4">
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
               <button
                 onClick={() => scrollTo('#products')}
-                className="group inline-flex items-center gap-2 rounded-lg bg-accent-500 px-6 py-3.5 text-sm font-semibold text-white shadow-glow transition-all hover:bg-accent-600 hover:shadow-card-hover active:scale-95"
+                className="group inline-flex items-center justify-center gap-2 rounded-lg bg-accent-500 px-6 py-3.5 text-sm font-semibold text-white shadow-glow transition-all hover:bg-accent-600 hover:shadow-card-hover active:scale-95"
               >
                 Explore Products
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
               </button>
               <button
                 onClick={() => openEnquiry()}
-                className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/5 px-6 py-3.5 text-sm font-semibold text-white transition-all hover:bg-white/10"
+                className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/20 bg-white/5 px-6 py-3.5 text-sm font-semibold text-white transition-all hover:bg-white/10"
               >
                 Send Product Enquiry
               </button>
               <a
                 href={buildTelUrl(company.phones[0])}
-                className="inline-flex items-center gap-2 text-sm font-semibold text-navy-100 transition-colors hover:text-white"
+                className="inline-flex items-center justify-center gap-2 py-2 text-sm font-semibold text-navy-100 transition-colors hover:text-white"
               >
                 <Phone className="h-4 w-4" />
                 Call Us
@@ -98,7 +98,7 @@ export function Hero() {
           </div>
 
           {/* Right: hero visual */}
-          <div className="relative animate-scale-in lg:pl-8">
+          <div className="relative animate-scale-in lg:pl-6">
             {heroImage ? (
               <div className="relative overflow-hidden rounded-2xl border border-white/10 shadow-2xl">
                 <CatalogueImage
@@ -134,18 +134,6 @@ export function Hero() {
               )
             )}
 
-            {/* Floating stat card */}
-            <div className="absolute -bottom-5 -left-4 hidden rounded-xl border border-navy-100 bg-white p-4 shadow-card-hover sm:block lg:-left-8">
-              <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-accent-50 text-accent-600">
-                  <ShieldCheck className="h-6 w-6" />
-                </div>
-                <div>
-                  <p className="font-display text-2xl font-bold text-navy-900">Since 1992</p>
-                  <p className="text-xs text-navy-500">Years of industry experience</p>
-                </div>
-              </div>
-            </div>
           </div>
         </div>
       </div>

@@ -13,8 +13,8 @@ export type AnalyticsEvent =
 
 export function track(event: AnalyticsEvent, payload?: Record<string, unknown>): void {
   // Integration point — wire to your analytics provider.
-  if (typeof window !== 'undefined') {
-    // eslint-disable-next-line no-console
+  // Logged during development only, so visitors' consoles stay clean.
+  if (import.meta.env.DEV) {
     console.debug('[analytics]', event, payload);
   }
 }

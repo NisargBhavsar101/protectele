@@ -38,7 +38,7 @@ export function WhyChoose() {
   const { ref, visible } = useReveal();
 
   return (
-    <section id="why" ref={ref} className="bg-navy-900 py-20 lg:py-28">
+    <section id="why" ref={ref} className="bg-navy-900 py-14 sm:py-20 lg:py-28">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className={`reveal ${visible ? 'is-visible' : ''} mx-auto max-w-2xl text-center`}>
           <span className="text-sm font-semibold uppercase tracking-wider text-accent-400">
@@ -50,17 +50,19 @@ export function WhyChoose() {
           </h2>
         </div>
 
-        <div className={`reveal ${visible ? 'is-visible' : ''} mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3`}>
+        <div className={`reveal ${visible ? 'is-visible' : ''} mt-10 grid gap-3 sm:mt-14 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3`}>
           {features.map((f) => (
             <div
               key={f.title}
-              className="group rounded-2xl border border-white/10 bg-white/5 p-6 transition-all hover:border-accent-400/40 hover:bg-white/10"
+              className="group flex gap-4 rounded-2xl border border-white/10 bg-white/5 p-5 transition-all sm:block sm:p-6 hover:border-accent-400/40 hover:bg-white/10"
             >
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-accent-500/15 text-accent-400 transition-transform group-hover:scale-110">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent-500/15 text-accent-400 transition-transform group-hover:scale-110 sm:h-12 sm:w-12">
                 <f.icon className="h-6 w-6" />
               </div>
-              <h3 className="mt-5 font-display text-lg font-semibold text-white">{f.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-navy-200">{f.text}</p>
+              <div>
+              <h3 className="font-display text-base font-bold text-white sm:mt-5 sm:text-lg">{f.title}</h3>
+              <p className="mt-1 text-sm leading-relaxed text-navy-200 sm:mt-2">{f.text}</p>
+              </div>
             </div>
           ))}
         </div>

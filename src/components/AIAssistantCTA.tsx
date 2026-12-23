@@ -32,10 +32,10 @@ export function AIAssistantCTA() {
   }, [products, index]);
 
   return (
-    <section ref={ref} className="bg-white py-20 lg:py-24">
+    <section ref={ref} className="bg-white py-14 sm:py-20 lg:py-24">
       <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
         <div
-          className={`reveal ${visible ? 'is-visible' : ''} grid items-center gap-10 overflow-hidden rounded-3xl border border-navy-100 bg-gradient-to-br from-navy-50/60 to-accent-50/40 p-8 sm:p-12 lg:grid-cols-2`}
+          className={`reveal ${visible ? 'is-visible' : ''} grid items-center gap-10 overflow-hidden rounded-3xl border border-navy-100 bg-gradient-to-br from-navy-50/60 to-accent-50/40 p-6 sm:p-12 lg:grid-cols-2`}
         >
           <div>
             <span className="inline-flex items-center gap-2 rounded-full bg-accent-500/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-accent-700">
@@ -58,7 +58,7 @@ export function AIAssistantCTA() {
             <button
               type="button"
               onClick={() => setOpen(true)}
-              className="group mt-7 inline-flex items-center gap-2.5 rounded-lg bg-navy-900 px-6 py-3.5 text-sm font-semibold text-white transition-all hover:bg-navy-800 active:scale-95"
+              className="group mt-7 inline-flex w-full items-center justify-center gap-2.5 rounded-lg bg-navy-900 sm:w-auto px-6 py-3.5 text-sm font-semibold text-white transition-all hover:bg-navy-800 active:scale-95"
             >
               <AssistantIcon className="h-4 w-4 text-accent-400" />
               Ask the AI Assistant

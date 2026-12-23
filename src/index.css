@@ -9,9 +9,21 @@
   }
   body {
     @apply bg-white text-navy-900 font-sans antialiased;
+    /* Inter: open digits and a clearer "l" for model numbers and specs. */
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    text-rendering: optimizeLegibility;
   }
   h1, h2, h3, h4 {
-    @apply font-display tracking-tight;
+    @apply font-display;
+    /* Archivo is already compact: only a light tightening for bold headings. */
+    letter-spacing: -0.01em;
+    font-feature-settings: normal;
+  }
+  h1, h2 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
   }
   ::selection {
     @apply bg-accent-500/20 text-navy-900;
@@ -46,4 +58,23 @@
 /* Focus visibility for accessibility */
 *:focus-visible {
   @apply outline-2 outline-offset-2 outline-accent-500;
+}
+
+/* Respect the visitor's "reduce motion" setting. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
 }

@@ -1,0 +1,4 @@
+# Netlify / Cloudflare Pages: serve the app for /admin so the address works
+# when typed directly (the app then switches to #/admin).
+/admin   /index.html   200
+/admin/  /index.html   200

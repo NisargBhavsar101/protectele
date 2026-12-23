@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { ImageOff } from 'lucide-react';
 import { LOCAL_MEDIA_PREFIX, resolveLocalMedia } from '@/catalogue/media';
+import { webpSibling } from '@/catalogue/images';
 
 interface Props {
   src: string;
@@ -45,10 +46,13 @@ export function useImageSrc(url: string): { src: string | null; missing: boolean
 export function CatalogueImage({ src: url, alt, className = '', style, lazy = true, priority, maxUpscale, fallback }: Props) {
   const { src, missing } = useImageSrc(url);
   const [failed, setFailed] = useState(false);
+  // Set when the WebP copy is missing, to retry with the original file.
+  const [noWebp, setNoWebp] = useState(false);
   const [natural, setNatural] = useState<{ w: number; h: number } | null>(null);
 
   useEffect(() => {
     setFailed(false);
+    setNoWebp(false);
     setNatural(null);
   }, [url]);
 
@@ -68,7 +72,8 @@ export function CatalogueImage({ src: url, alt, className = '', style, lazy = tr
   const cap =
     maxUpscale && natural ? { maxWidth: natural.w * maxUpscale, maxHeight: natural.h * maxUpscale } : undefined;
 
-  return (
+  const webp = noWebp ? null : webpSibling(src);
+  const img = (
     <img
       src={src}
       alt={alt}
@@ -78,7 +83,15 @@ export function CatalogueImage({ src: url, alt, className = '', style, lazy = tr
       className={className}
       style={{ ...style, ...cap }}
       onLoad={(e) => maxUpscale && setNatural({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
-      onError={() => setFailed(true)}
+      onError={() => (webp ? setNoWebp(true) : setFailed(true))}
     />
+  );
+  if (!webp) return img;
+  // display: contents keeps the <img> as the layout box, exactly as without <picture>.
+  return (
+    <picture key={src} className="contents">
+      <source srcSet={webp} type="image/webp" />
+      {img}
+    </picture>
   );
 }
