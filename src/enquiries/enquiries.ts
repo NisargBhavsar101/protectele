@@ -43,13 +43,32 @@ export interface EnquiryInput {
   items: EnquiryItem[];
 }
 
+/** State of an automatic notification to the shop (Supabase only; null when none was queued). */
+export type NotificationStatus = 'pending' | 'sending' | 'sent' | 'failed' | 'skipped';
+export type NotificationChannel = 'email' | 'whatsapp';
+
+export interface ChannelNotification {
+  status: NotificationStatus;
+  attempts: number;
+  lastError: string;
+  sentAt: string | null;
+  nextAttemptAt: string;
+}
+
 export interface Enquiry extends EnquiryInput {
   id: string;
   status: EnquiryStatus;
   adminNotes: string;
   createdAt: string;
   updatedAt: string;
+  /** Email to the shop's inbox (old design; automatic email is switched off). */
+  notification?: ChannelNotification | null;
+  /** WhatsApp message to the shop's phone. */
+  whatsappNotification?: ChannelNotification | null;
 }
+
+/** What changed, when known: lets the admin show a new enquiry before the list reloads. */
+export type EnquiryChange = { type: 'insert'; enquiry: Enquiry } | { type: 'other' };
 
 /** What the enquiry is about, for list rows: first item and a count of the rest. */
 export function enquirySubject(e: Enquiry): string {
@@ -65,8 +84,10 @@ export interface EnquiryRepository {
   update(id: string, patch: Partial<Pick<Enquiry, 'status' | 'adminNotes'>>): Promise<void>;
   updateMany(ids: string[], patch: Partial<Pick<Enquiry, 'status'>>): Promise<void>;
   remove(ids: string[]): Promise<void>;
-  /** Called on new or changed enquiries (live only). Returns an unsubscribe function. */
-  subscribe(onChange: () => void): () => void;
+  /** Send the shop's WhatsApp notification again if it failed or never went out. Supabase only. */
+  retryEmail(id: string): Promise<void>;
+  /** Called on new or changed enquiries. Returns an unsubscribe function. */
+  subscribe(onChange: (change: EnquiryChange) => void): () => void;
 }
 
 export class EnquiryError extends Error {}
@@ -79,7 +100,18 @@ interface EnquiryRow {
   status: EnquiryStatus; admin_notes: string; created_at: string; updated_at: string;
   /** Missing before migration 20261211000000_enquiry_items.sql. */
   items?: ItemRow[] | null;
+  /** Embedded from enquiry_notifications (migrations 20261221000000 + 20261222000000). */
+  enquiry_notifications?: NotificationRow[] | null;
 }
+
+interface NotificationRow {
+  channel: string; status: NotificationStatus; attempts: number; last_error: string; sent_at: string | null; next_attempt_at: string;
+}
+
+const channelFromRows = (rows: NotificationRow[] | null | undefined, channel: NotificationChannel): ChannelNotification | null => {
+  const r = rows?.find((n) => n.channel === channel);
+  return r ? { status: r.status, attempts: r.attempts, lastError: r.last_error, sentAt: r.sent_at, nextAttemptAt: r.next_attempt_at } : null;
+};
 
 interface ItemRow {
   kind?: EnquiryItemKind; product_id?: string; variant_id?: string; brand_id?: string; label?: string;
@@ -105,6 +137,8 @@ const fromRow = (r: EnquiryRow): Enquiry => ({
   product: r.product, productId: r.product_id, quantity: r.quantity, message: r.message,
   contactMethod: r.contact_method, source: r.source, status: r.status, adminNotes: r.admin_notes,
   createdAt: r.created_at, updatedAt: r.updated_at, items: Array.isArray(r.items) ? r.items.map(itemFromRow) : [],
+  notification: channelFromRows(r.enquiry_notifications, 'email'),
+  whatsappNotification: channelFromRows(r.enquiry_notifications, 'whatsapp'),
 });
 
 function friendly(err: { message?: string; hint?: string; code?: string }, action: string): EnquiryError {
@@ -129,10 +163,25 @@ class SupabaseEnquiries implements EnquiryRepository {
     if (error) throw friendly(error, 'send your enquiry');
   }
 
+  /** False once we learn the notifications migration isn't applied, so the list still loads. */
+  private withEmail = true;
+
   async list() {
-    const { data, error } = await this.db.from('enquiries').select('*').order('created_at', { ascending: false }).limit(2000);
+    const query = (select: string) => this.db.from('enquiries').select(select).order('created_at', { ascending: false }).limit(2000);
+    let { data, error } = this.withEmail
+      ? await query('*, enquiry_notifications(channel, status, attempts, last_error, sent_at, next_attempt_at)')
+      : await query('*');
+    if (error && this.withEmail && (error.code === 'PGRST200' || error.code === '42P01' || error.code === '42501')) {
+      this.withEmail = false;
+      ({ data, error } = await query('*'));
+    }
     if (error) throw friendly(error, 'load enquiries');
-    return (data as EnquiryRow[]).map(fromRow);
+    return (data as unknown as EnquiryRow[]).map(fromRow);
+  }
+
+  async retryEmail(id: string) {
+    const { error } = await this.db.rpc('retry_enquiry_notification', { p_enquiry_id: id });
+    if (error) throw friendly(error, 'resend the notification');
   }
 
   async update(id: string, patch: Partial<Pick<Enquiry, 'status' | 'adminNotes'>>) {
@@ -153,11 +202,19 @@ class SupabaseEnquiries implements EnquiryRepository {
     if (error) throw friendly(error, 'delete the enquiries');
   }
 
-  subscribe(onChange: () => void) {
+  subscribe(onChange: (change: EnquiryChange) => void) {
     const channel = this.db
       .channel(`enquiries-${newId()}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'enquiries' }, onChange)
-      .subscribe();
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'enquiries' }, (payload) => {
+        const row = payload.new as EnquiryRow | undefined;
+        onChange(payload.eventType === 'INSERT' && row?.id ? { type: 'insert', enquiry: fromRow(row) } : { type: 'other' });
+      })
+      // Email status changes (sent / failed) for the badge in the enquiry details.
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'enquiry_notifications' }, () => onChange({ type: 'other' }))
+      .subscribe((status) => {
+        // (Re)connected: catch up on anything that arrived while the socket was down.
+        if (status === 'SUBSCRIBED') onChange({ type: 'other' });
+      });
     return () => void this.db.removeChannel(channel);
   }
 }
@@ -211,10 +268,14 @@ class LocalEnquiries implements EnquiryRepository {
     this.write(this.read().filter((e) => !set.has(e.id)));
   }
 
-  subscribe(onChange: () => void) {
+  async retryEmail() {
+    throw new EnquiryError('WhatsApp notifications need Supabase.');
+  }
+
+  subscribe(onChange: (change: EnquiryChange) => void) {
     // Enquiries sent from another tab of this browser.
     const onStorage = (e: StorageEvent) => {
-      if (e.key === LOCAL_KEY) onChange();
+      if (e.key === LOCAL_KEY) onChange({ type: 'other' });
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);

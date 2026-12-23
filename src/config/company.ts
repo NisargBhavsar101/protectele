@@ -5,12 +5,11 @@ export const company = {
   establishedYear: 1992,
   location: 'Ahmedabad, Gujarat, India',
 
-  phones: ['+91 9874563210', '+91 1234156847'],
-  primaryPhoneRaw: '+919874563210',
-  whatsappRaw: '919874563210',
+  phones: ['+91 6354565312'],
+  primaryPhoneRaw: '+916354565312',
+  whatsappRaw: '916354565312',
 
-  // Email not yet supplied — update here when available.
-  email: 'Coming Soon',
+  email: 'protectele@hotmail.com',
 
   address: {
     line1: 'Shop No 8, 1st Floor, Chambers, Janivado',

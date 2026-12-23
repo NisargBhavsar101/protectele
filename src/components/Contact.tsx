@@ -84,13 +84,9 @@ export function Contact() {
                   <h3 className="font-display text-sm font-semibold text-navy-900">Email</h3>
                 </div>
                 <p className="mt-3 text-sm text-navy-600">
-                  {company.email === 'Coming Soon' ? (
-                    <span className="font-medium text-navy-500">Coming Soon</span>
-                  ) : (
-                    <a href={`mailto:${company.email}`} className="hover:text-accent-600">
-                      {company.email}
-                    </a>
-                  )}
+                  <a href={`mailto:${company.email}`} className="break-all hover:text-accent-600">
+                    {company.email}
+                  </a>
                 </p>
               </div>
 

@@ -14,6 +14,8 @@ import { ImportExport } from './ImportExport';
 import { EnquiriesTab } from './EnquiriesTab';
 import { Dashboard } from './Dashboard';
 import { useEnquiries } from './useEnquiries';
+import { useEnquiryAlerts } from './useEnquiryAlerts';
+import { AlertControls, AlertToasts } from './EnquiryAlerts';
 import { adminHash, parseAdminHash, type AdminSection } from './sections';
 import { btn, ConfirmButton, Field, TextInput } from './ui';
 import { BrandMark } from '@/components/BrandMark';
@@ -235,11 +237,16 @@ export function AdminApp() {
     setRoute({ section: 'products' });
   }, [canEdit, loading, section, route.action, catalogue.categories]);
 
-  const current = ALL_ITEMS.find((i) => i.id === section)!;
+  const openEnquiries = useCallback(() => go('enquiries'), [go]);
+  const alerts = useEnquiryAlerts(enquiryState, openEnquiries);
 
+  const current = ALL_ITEMS.find((i) => i.id === section)!;
+  const newCount = enquiryState.newCount;
+
+  // "(3) Enquiries · Admin": the new-enquiry count shows on the browser tab too.
   useEffect(() => {
-    document.title = `${current.label} · Admin · ${company.name}`;
-  }, [current.label]);
+    document.title = `${newCount > 0 ? `(${newCount}) ` : ''}${current.label} · Admin · ${company.name}`;
+  }, [current.label, newCount]);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -322,6 +329,7 @@ export function AdminApp() {
                 Add product
               </button>
             )}
+            <AlertControls alerts={alerts} />
           </div>
         </header>
 
@@ -387,6 +395,8 @@ export function AdminApp() {
           )}
         </main>
       </div>
+
+      <AlertToasts alerts={alerts} onOpen={openEnquiries} />
     </div>
   );
 }
